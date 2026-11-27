@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum AlertStatus {
+  MONITORING
+  TRIGGERED_CLOSED
+  CANCELLED
+}
+
+enum MovieBookingStatus {
+  COMING_SOON
+  BOOKINGS_OPEN
+  LIMITED_SHOWS
+}
+
+model Alert {
+  id           String      @id @default(cuid())
+  email        String
+  movieId      String
+  movieTitle   String
+  theatreIds   String[]
+  theatreNames String[]
+  theatreKey   String      @default("")
+  targetDate   String
+  status       AlertStatus @default(MONITORING)
+  manageToken  String      @unique @default(cuid())
+  createdAt    DateTime    @default(now())
+  triggeredAt  DateTime?
+
+  @@unique([email, movieId, theatreKey, targetDate, status])
+  @@index([email])
+  @@index([status, movieId, targetDate])
+}
+
+model Theatre {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  name       String
+  area       String
+  distanceKm Float
+  zone       String
+  zoneLabel  String
+  venueType  String
+  formatTags String[]
+  keywords   String[]
+  updatedAt  DateTime @updatedAt
+
+  @@index([zone, distanceKm])
+}
+
+model CachedMovie {
+  id               String             @id @default(cuid())
+  externalCode     String             @unique
+  title            String
+  language         String
+  posterUrl        String?
+  releaseDate      DateTime?
+  bookingStatus    MovieBookingStatus @default(COMING_SOON)
+  firstSeenAt      DateTime           @default(now())
+  lastUpdatedAt    DateTime           @updatedAt
+  isNewArrival     Boolean            @default(true)
+  activeAlertCount Int                @default(0)
+  releaseLabel     String             @default("")
+  posterGradient   String             @default("from-zinc-900 via-zinc-900 to-zinc-950")
+
+  @@index([firstSeenAt])
+  @@index([bookingStatus, lastUpdatedAt])
+  @@index([releaseDate])
+}
