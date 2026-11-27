@@ -8,4 +8,4 @@ export const RESEND_FROM_EMAIL =
   process.env.RESEND_FROM_EMAIL || "HYD SHOWS <alerts@hydshows.in>";
 
 export const APP_URL =
-  process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  process.env.NEXT_APP_URL || "http://localhost:3000";
