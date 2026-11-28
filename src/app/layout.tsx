@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HYD SHOWS — Zero-Login Hyderabad Movie Ticket Opening Alerts",
+  title: "Seat Alerter — Zero-Login Hyderabad Movie Ticket Opening Alerts",
   description:
-    "Get instant email alerts the moment Hyderabad theatres open bookings for upcoming and running movies.",
+    "Get instant email alerts the moment District theatres in Hyderabad open bookings for upcoming and running movies.",
 };
 
 export default function RootLayout({

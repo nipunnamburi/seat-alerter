@@ -18,8 +18,8 @@ export function getDailyCounterKey(date = new Date()): string {
   return `resend_daily_count:${yyyyMmDd}`;
 }
 
-export function getShowsHashKey(movieId: string, targetDate: string): string {
-  return `shows_hash:${movieId}:${targetDate}`;
+export function getDistrictHashKey(movieSlug: string, targetDate: string): string {
+  return `district_hash:${movieSlug}:${targetDate}`;
 }
 
 export function getAlertSentLockKey(alertId: string): string {

@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { TicketsOpenedEmail } from "@/emails/TicketsOpenedEmail";
 import { formatDateISOToLabel, mapPrismaAlertToDTO } from "@/lib/alert-mapper";
 import {
-  fetchHyderabadShowtimes,
+  DISTRICT_HYDERABAD_HOME_URL,
+  fetchDistrictShowtimes,
   findMatchingVenueForAlert,
-} from "@/lib/fetcher/hyderabad-shows";
+} from "@/lib/fetcher/district-hyderabad";
 import { prisma } from "@/lib/prisma";
 import {
   acquireAlertSentLock,
@@ -32,7 +33,7 @@ export async function POST(
       return NextResponse.json({ error: "Alert not found" }, { status: 404 });
     }
 
-    const pollResult = await fetchHyderabadShowtimes(
+    const pollResult = await fetchDistrictShowtimes(
       alert.movieId,
       alert.targetDate,
       { forceSimulate: true, preferredTheatreIds: alert.theatreIds }
@@ -49,9 +50,8 @@ export async function POST(
       { time: "06:30 PM", format: "DOLBY ATMOS" },
     ];
 
-    const bookingUrl =
-      matchedVenue?.bookingUrl ||
-      "https://in.bookmyshow.com/explore/movies-hyderabad";
+    const districtUrl =
+      matchedVenue?.districtUrl || DISTRICT_HYDERABAD_HOME_URL;
 
     let emailSent = false;
     const lockAcquired = await acquireAlertSentLock(alert.id);
@@ -60,16 +60,16 @@ export async function POST(
         const result = await resend.emails.send({
           from: RESEND_FROM_EMAIL,
           to: alert.email,
-          subject: `🎟️ Tickets Just Opened: ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
+          subject: `🎟️ Tickets Just Opened on District: ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
           react: TicketsOpenedEmail({
             movieTitle: alert.movieTitle,
             theatreName:
               matchedVenue?.theatreName ||
               alert.theatreNames[0] ||
-              "Kukatpally Theatres",
+              "Hyderabad Theatres",
             targetDateLabel: formatDateISOToLabel(alert.targetDate),
             showtimes,
-            bookingUrl,
+            districtUrl,
           }),
         });
         if (!result.error) {
@@ -100,11 +100,14 @@ export async function POST(
       },
     });
 
+    const dto = mapPrismaAlertToDTO(
+      updated,
+      showtimes.map((s) => (s.format ? `${s.time} (${s.format})` : s.time))
+    );
+    dto.districtUrl = districtUrl;
+
     return NextResponse.json({
-      alert: mapPrismaAlertToDTO(
-        updated,
-        showtimes.map((s) => (s.format ? `${s.time} (${s.format})` : s.time))
-      ),
+      alert: dto,
       emailSent,
     });
   } catch (error) {

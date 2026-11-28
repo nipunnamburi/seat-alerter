@@ -36,7 +36,7 @@ export function AlertConfirmedEmail({
       <Body style={styles.body}>
         <Container style={styles.container}>
           <Section style={styles.card}>
-            <Text style={styles.brand}>HYD SHOWS</Text>
+            <Text style={styles.brand}>SEAT ALERTER</Text>
             <Section style={styles.badgePurple}>
               <Text style={styles.badgePurpleText}>
                 ● Alert Confirmed &amp; Monitoring
@@ -82,7 +82,7 @@ export function AlertConfirmedEmail({
             <Hr style={styles.divider} />
 
             <Text style={styles.footer}>
-              You can also visit HYD SHOWS anytime and click &ldquo;Manage /
+              You can also visit Seat Alerter anytime and click &ldquo;Manage /
               Close Alerts&rdquo; using {email}.
             </Text>
           </Section>

@@ -10,7 +10,7 @@ import { EmailLookupDrawer } from "@/components/EmailLookupDrawer";
 import { EmailPreviewModal } from "@/components/EmailPreviewModal";
 import { HyderabadWatchlist } from "@/components/HyderabadWatchlist";
 import { Navbar } from "@/components/Navbar";
-import { ALL_KUKATPALLY_THEATRE_ID } from "@/data/hyderabad-theatres";
+import { ANY_THEATRE_ID } from "@/data/district-theatres";
 import type { MovieDataSource, MovieOption, TicketAlert } from "@/types/alert";
 
 function slugifyTitle(title: string): string {
@@ -29,7 +29,7 @@ export default function HomePage() {
   const [hasUserPickedMovie, setHasUserPickedMovie] = useState(false);
 
   const [selectedTheatreIds, setSelectedTheatreIds] = useState<string[]>([
-    ALL_KUKATPALLY_THEATRE_ID,
+    ANY_THEATRE_ID,
   ]);
   const [activeCreatedAlert, setActiveCreatedAlert] =
     useState<TicketAlert | null>(null);
@@ -168,7 +168,8 @@ export default function HomePage() {
     const nowIso = new Date().toISOString();
     const customOption: MovieOption = {
       id: customId,
-      externalCode: customId,
+      districtSlug: customId,
+      districtUrl: "https://www.district.in/movies?city=hyderabad",
       title,
       language: "Custom",
       bookingStatus: "Not Open Yet",

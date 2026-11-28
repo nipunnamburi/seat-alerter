@@ -2,7 +2,7 @@ import type {
   Alert as PrismaAlert,
   AlertStatus as PrismaAlertStatus,
 } from "@prisma/client";
-import { formatTheatreSelectionSummary } from "@/data/hyderabad-theatres";
+import { formatTheatreSelectionSummary } from "@/data/district-theatres";
 import type { AlertStatus, TicketAlert } from "@/types/alert";
 
 export function formatDateISOToLabel(iso: string): string {

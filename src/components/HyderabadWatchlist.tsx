@@ -14,9 +14,9 @@ interface HyderabadWatchlistProps {
 }
 
 const SOURCE_LABELS: Record<MovieDataSource, string> = {
-  BMS_LIVE: "BookMyShow Live",
   DISTRICT_LIVE: "District Live",
-  TMDB_INDIA_FALLBACK: "TMDB India Theatrical",
+  APIFY_DISTRICT: "District (Apify)",
+  TMDB_INDIA_FALLBACK: "TMDB India Backup",
   REDIS_CACHE: "Cached Feed",
   POSTGRES_CACHE: "Database Cache",
   NONE: "Offline / Unconfigured",

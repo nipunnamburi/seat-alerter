@@ -40,24 +40,25 @@ model Alert {
 }
 
 model Theatre {
-  id         String   @id @default(cuid())
-  slug       String   @unique
-  name       String
-  area       String
-  distanceKm Float
-  zone       String
-  zoneLabel  String
-  venueType  String
-  formatTags String[]
-  keywords   String[]
-  updatedAt  DateTime @updatedAt
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  area          String
+  locality      String
+  localityLabel String
+  venueType     String
+  sortOrder     Int      @default(0)
+  formatTags    String[]
+  keywords      String[]
+  updatedAt     DateTime @updatedAt
 
-  @@index([zone, distanceKm])
+  @@index([locality, sortOrder])
 }
 
 model CachedMovie {
   id               String             @id @default(cuid())
-  externalCode     String             @unique
+  districtSlug     String             @unique
+  districtUrl      String             @default("https://www.district.in/movies?city=hyderabad")
   title            String
   language         String
   posterUrl        String?

@@ -61,8 +61,8 @@ export function EmailPreviewModal({
         <div className="space-y-1 border-b border-[#27272a] bg-[#09090b]/60 px-5 py-3 text-[11px] text-zinc-400">
           <div className="flex justify-between">
             <span>
-              <strong className="text-zinc-300">From:</strong> HYD SHOWS
-              &lt;alerts@hydshows.in&gt;
+              <strong className="text-zinc-300">From:</strong> Seat Alerter
+              &lt;alerts@seatalerter.in&gt;
             </span>
             <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">
               via Resend
@@ -88,7 +88,7 @@ export function EmailPreviewModal({
               <Ticket className="h-3.5 w-3.5" />
             </div>
             <span className="text-sm font-semibold text-zinc-100">
-              HYD SHOWS
+              Seat Alerter
             </span>
           </div>
 
@@ -127,8 +127,8 @@ export function EmailPreviewModal({
               </div>
 
               <p className="text-[11px] leading-relaxed text-zinc-400">
-                Want to cancel or check your active alerts? Visit HYD SHOWS and
-                click{" "}
+                Want to cancel or check your active alerts? Visit Seat Alerter
+                and click{" "}
                 <button
                   type="button"
                   onClick={() => {
@@ -175,14 +175,15 @@ export function EmailPreviewModal({
 
               <div className="pt-1">
                 <a
-                  href="#book-now"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onClose();
-                  }}
+                  href={
+                    alert.districtUrl ||
+                    "https://www.district.in/movies?city=hyderabad"
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 transition-colors"
                 >
-                  <span>Book Now on BookMyShow</span>
+                  <span>Book on District</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               </div>

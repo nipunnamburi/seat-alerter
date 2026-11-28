@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { mapPrismaAlertToDTO } from "@/lib/alert-mapper";
-import { invalidateRankedMoviesCache } from "@/lib/fetcher/sync-hyderabad-movies";
+import { invalidateDistrictMoviesCache } from "@/lib/fetcher/district-hyderabad";
 import { prisma } from "@/lib/prisma";
 
 const authSchema = z
@@ -83,12 +83,12 @@ async function handleCloseAlert(
     if (existing.status === "MONITORING") {
       await prisma.cachedMovie.updateMany({
         where: {
-          externalCode: existing.movieId,
+          districtSlug: existing.movieId,
           activeAlertCount: { gt: 0 },
         },
         data: { activeAlertCount: { decrement: 1 } },
       });
-      await invalidateRankedMoviesCache();
+      await invalidateDistrictMoviesCache();
     }
 
     return NextResponse.json({

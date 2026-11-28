@@ -1,23 +1,31 @@
 import { PrismaClient } from "@prisma/client";
-import { KUKATPALLY_20KM_THEATRES } from "../src/data/hyderabad-theatres";
+import { DISTRICT_THEATRES } from "../src/data/district-theatres";
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.info(
-    `Seeding ${KUKATPALLY_20KM_THEATRES.length} Hyderabad theatres within 20 km of Kukatpally...`
+    `Seeding ${DISTRICT_THEATRES.length} District Hyderabad theatres...`
   );
 
-  for (const t of KUKATPALLY_20KM_THEATRES) {
+  // Remove any legacy theatre slugs no longer in the verified 42-theatre District list
+  await prisma.theatre.deleteMany({
+    where: {
+      slug: { notIn: DISTRICT_THEATRES.map((t) => t.id) },
+    },
+  });
+
+  for (let i = 0; i < DISTRICT_THEATRES.length; i++) {
+    const t = DISTRICT_THEATRES[i];
     await prisma.theatre.upsert({
       where: { slug: t.id },
       update: {
         name: t.name,
         area: t.area,
-        distanceKm: t.distanceKm,
-        zone: t.zone,
-        zoneLabel: t.zoneLabel,
+        locality: t.locality,
+        localityLabel: t.localityLabel,
         venueType: t.venueType,
+        sortOrder: i,
         formatTags: t.formatTags,
         keywords: t.keywords,
       },
@@ -25,17 +33,17 @@ async function main() {
         slug: t.id,
         name: t.name,
         area: t.area,
-        distanceKm: t.distanceKm,
-        zone: t.zone,
-        zoneLabel: t.zoneLabel,
+        locality: t.locality,
+        localityLabel: t.localityLabel,
         venueType: t.venueType,
+        sortOrder: i,
         formatTags: t.formatTags,
         keywords: t.keywords,
       },
     });
   }
 
-  console.info("Done seeding Kukatpally 20 km theatre catalog.");
+  console.info("Done seeding District Hyderabad theatre catalog.");
 }
 
 main()

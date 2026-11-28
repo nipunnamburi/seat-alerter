@@ -3,10 +3,10 @@ import { Receiver } from "@upstash/qstash";
 import { TicketsOpenedEmail } from "@/emails/TicketsOpenedEmail";
 import { formatDateISOToLabel } from "@/lib/alert-mapper";
 import {
-  fetchHyderabadShowtimes,
+  fetchDistrictShowtimes,
   findMatchingVenueForAlert,
-} from "@/lib/fetcher/hyderabad-shows";
-import { syncHyderabadMovies } from "@/lib/fetcher/sync-hyderabad-movies";
+  syncDistrictMovies,
+} from "@/lib/fetcher/district-hyderabad";
 import { prisma } from "@/lib/prisma";
 import {
   RESEND_DAILY_FREE_LIMIT,
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // Sync Hyderabad movie catalog (throttled to once every 15 minutes via Redis)
+    // Sync District Hyderabad movie catalog (throttled every 15 minutes via Redis)
     let moviesSyncInfo: {
       synced: boolean;
       source: string;
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
       purgedCount: 0,
     };
     try {
-      const syncResult = await syncHyderabadMovies();
+      const syncResult = await syncDistrictMovies();
       moviesSyncInfo = {
         synced: syncResult.synced,
         source: syncResult.source,
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
         purgedCount: syncResult.purgedCount,
       };
     } catch (syncErr) {
-      console.error("syncHyderabadMovies failed inside cron:", syncErr);
+      console.error("syncDistrictMovies failed inside cron:", syncErr);
     }
 
     const monitoringAlerts = await prisma.alert.findMany({
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Group active alerts by unique (movieId, targetDate) pair so we only poll once per movie/date
+    // Batch all MONITORING alerts by unique (movieSlug, targetDate) pair
     const grouped = new Map<string, typeof monitoringAlerts>();
     for (const alert of monitoringAlerts) {
       const key = `${alert.movieId}::${alert.targetDate}`;
@@ -114,10 +114,10 @@ export async function POST(request: NextRequest) {
     let skippedRateLimit = 0;
 
     for (const [pairKey, alertsForPair] of grouped.entries()) {
-      const [movieId, targetDate] = pairKey.split("::");
+      const [movieSlug, targetDate] = pairKey.split("::");
       checkedPairs += 1;
 
-      const pollResult = await fetchHyderabadShowtimes(movieId, targetDate);
+      const pollResult = await fetchDistrictShowtimes(movieSlug, targetDate);
       if (pollResult.venues.length === 0) {
         continue;
       }
@@ -158,13 +158,13 @@ export async function POST(request: NextRequest) {
           payload: {
             from: RESEND_FROM_EMAIL,
             to: alert.email,
-            subject: `🎟️ Tickets Just Opened: ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
+            subject: `🎟️ Tickets Just Opened on District: ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
             react: TicketsOpenedEmail({
               movieTitle: alert.movieTitle,
               theatreName: matchedVenue.theatreName,
               targetDateLabel: formatDateISOToLabel(alert.targetDate),
               showtimes: matchedVenue.showtimes,
-              bookingUrl: matchedVenue.bookingUrl,
+              districtUrl: matchedVenue.districtUrl,
             }),
           },
         });
@@ -178,7 +178,6 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
-      // Send via Resend batch API (up to 100 emails per batch)
       if (resend) {
         for (let i = 0; i < emailBatch.length; i += 100) {
           const chunk = emailBatch.slice(i, i + 100);

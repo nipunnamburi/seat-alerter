@@ -15,6 +15,7 @@ import {
 export interface ShowtimeBadge {
   time: string;
   format?: string;
+  availableSeats?: number;
 }
 
 export interface TicketsOpenedEmailProps {
@@ -22,7 +23,7 @@ export interface TicketsOpenedEmailProps {
   theatreName: string;
   targetDateLabel: string;
   showtimes: ShowtimeBadge[];
-  bookingUrl: string;
+  districtUrl: string;
 }
 
 export function TicketsOpenedEmail({
@@ -30,21 +31,22 @@ export function TicketsOpenedEmail({
   theatreName,
   targetDateLabel,
   showtimes,
-  bookingUrl,
+  districtUrl,
 }: TicketsOpenedEmailProps) {
   return (
     <Html>
       <Head />
       <Preview>
-        Tickets just opened for {movieTitle} at {theatreName} ({targetDateLabel})!
+        Tickets just opened on District for {movieTitle} at {theatreName} (
+        {targetDateLabel})!
       </Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
           <Section style={styles.card}>
-            <Text style={styles.brand}>HYD SHOWS</Text>
+            <Text style={styles.brand}>SEAT ALERTER • DISTRICT TRACKER</Text>
             <Section style={styles.badgeGreen}>
               <Text style={styles.badgeGreenText}>
-                ● Bookings Live Now • Hyderabad
+                ● Bookings Live on District • Hyderabad
               </Text>
             </Section>
 
@@ -54,7 +56,7 @@ export function TicketsOpenedEmail({
 
             <Text style={styles.paragraph}>
               <strong style={{ color: "#fafafa" }}>{theatreName}</strong> just
-              added shows for{" "}
+              added shows on District for{" "}
               <strong style={{ color: "#fafafa" }}>{targetDateLabel}</strong>:
             </Text>
 
@@ -63,13 +65,16 @@ export function TicketsOpenedEmail({
                 <span key={`${s.time}-${idx}`} style={styles.showtimeBadge}>
                   {s.time}
                   {s.format ? ` • ${s.format}` : ""}
+                  {typeof s.availableSeats === "number"
+                    ? ` (${s.availableSeats} seats)`
+                    : ""}
                 </span>
               ))}
             </Section>
 
             <Section style={styles.ctaWrap}>
-              <Button href={bookingUrl} style={styles.buttonGreen}>
-                Book Tickets Now →
+              <Button href={districtUrl} style={styles.buttonGreen}>
+                Book on District →
               </Button>
             </Section>
 
@@ -77,7 +82,8 @@ export function TicketsOpenedEmail({
 
             <Text style={styles.footer}>
               This alert has been automatically closed because tickets are now
-              open. You won&apos;t receive duplicate emails for this alert.
+              live on District. You won&apos;t receive duplicate emails for this
+              alert.
             </Text>
           </Section>
         </Container>

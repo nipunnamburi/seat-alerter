@@ -19,7 +19,7 @@ export function Navbar({ totalAlertsCount, onOpenLookupDrawer }: NavbarProps) {
               <Ticket className="h-4 w-4" />
             </div>
             <span className="text-base font-semibold tracking-tight text-zinc-100 sm:text-lg">
-              HYD <span className="text-[#a78bfa]">SHOWS</span>
+              Seat <span className="text-[#a78bfa]">Alerter</span>
             </span>
           </div>
 

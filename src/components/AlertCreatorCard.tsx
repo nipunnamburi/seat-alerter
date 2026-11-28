@@ -18,12 +18,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
-  ALL_KUKATPALLY_OPTION,
-  ALL_KUKATPALLY_THEATRE_ID,
-  KUKATPALLY_20KM_THEATRES,
-  THEATRE_ZONES,
+  ANY_THEATRE_ID,
+  ANY_THEATRE_OPTION,
+  DISTRICT_THEATRES,
+  THEATRE_LOCALITIES,
   formatTheatreSelectionSummary,
-} from "@/data/hyderabad-theatres";
+} from "@/data/district-theatres";
 import { getNextSevenDays } from "@/data/mock-data";
 import type { MovieOption, TheatreOption, TicketAlert } from "@/types/alert";
 
@@ -44,10 +44,10 @@ type TheatreFilterKey =
   | "premium";
 
 const THEATRE_FILTERS: { key: TheatreFilterKey; label: string }[] = [
-  { key: "all", label: "All (<20 km)" },
-  { key: "kukatpally", label: "Kukatpally Only (<3 km)" },
+  { key: "all", label: "All Theatres" },
+  { key: "kukatpally", label: "Kukatpally & KPHB" },
   { key: "multiplex", label: "Multiplexes" },
-  { key: "single", label: "Single Screens (FDFS)" },
+  { key: "single", label: "70MM / Single Screens" },
   { key: "premium", label: "Dolby Atmos / PCX / 4DX" },
 ];
 
@@ -103,7 +103,7 @@ function matchesTheatreFilter(
   filter: TheatreFilterKey
 ): boolean {
   if (filter === "all") return true;
-  if (filter === "kukatpally") return theatre.distanceKm <= 3.0;
+  if (filter === "kukatpally") return theatre.locality === "KUKATPALLY";
   if (filter === "multiplex") return theatre.venueType === "MULTIPLEX";
   if (filter === "single") return theatre.venueType === "SINGLE_SCREEN";
   if (filter === "premium") {
@@ -113,8 +113,8 @@ function matchesTheatreFilter(
         upper.includes("ATMOS") ||
         upper.includes("PCX") ||
         upper.includes("4DX") ||
-        upper.includes("IMAX") ||
-        upper.includes("DOLBY CINEMA")
+        upper.includes("P[XL]") ||
+        upper.includes("IMAX")
       );
     });
   }
@@ -185,16 +185,14 @@ export function AlertCreatorCard({
     return movies.find((m) => m.id === selectedMovieId) || movies[0] || null;
   }, [movies, selectedMovieId, customMovie]);
 
-  const isAllKukatpallySelected =
+  const isAnyTheatreSelected =
     selectedTheatreIds.length === 0 ||
-    selectedTheatreIds.includes(ALL_KUKATPALLY_THEATRE_ID);
+    selectedTheatreIds.includes(ANY_THEATRE_ID);
 
   const selectedTheatresList = useMemo(() => {
-    if (isAllKukatpallySelected) return [ALL_KUKATPALLY_OPTION];
-    return KUKATPALLY_20KM_THEATRES.filter((t) =>
-      selectedTheatreIds.includes(t.id)
-    );
-  }, [isAllKukatpallySelected, selectedTheatreIds]);
+    if (isAnyTheatreSelected) return [ANY_THEATRE_OPTION];
+    return DISTRICT_THEATRES.filter((t) => selectedTheatreIds.includes(t.id));
+  }, [isAnyTheatreSelected, selectedTheatreIds]);
 
   const filteredMovies = useMemo(() => {
     const q = movieSearch.trim().toLowerCase();
@@ -217,38 +215,34 @@ export function AlertCreatorCard({
   const groupedTheatres = useMemo(() => {
     const q = theatreSearch.trim().toLowerCase();
 
-    return THEATRE_ZONES.map((zone) => {
-      const items = KUKATPALLY_20KM_THEATRES.filter((t) => {
-        if (t.zone !== zone.id) return false;
+    return THEATRE_LOCALITIES.map((locality) => {
+      const items = DISTRICT_THEATRES.filter((t) => {
+        if (t.locality !== locality.id) return false;
         if (!matchesTheatreFilter(t, theatreFilter)) return false;
         if (!q) return true;
         return (
           t.name.toLowerCase().includes(q) ||
           t.area.toLowerCase().includes(q) ||
-          `${t.distanceKm} km`.includes(q) ||
+          t.localityLabel.toLowerCase().includes(q) ||
           t.formatTags.some((tag) => tag.toLowerCase().includes(q))
         );
       });
-      return { zone, items };
+      return { locality, items };
     }).filter((group) => group.items.length > 0);
   }, [theatreFilter, theatreSearch]);
 
   const toggleTheatreId = (id: string) => {
-    if (id === ALL_KUKATPALLY_THEATRE_ID) {
-      onChangeTheatreIds([ALL_KUKATPALLY_THEATRE_ID]);
+    if (id === ANY_THEATRE_ID) {
+      onChangeTheatreIds([ANY_THEATRE_ID]);
       return;
     }
 
-    const current = selectedTheatreIds.filter(
-      (tid) => tid !== ALL_KUKATPALLY_THEATRE_ID
-    );
+    const current = selectedTheatreIds.filter((tid) => tid !== ANY_THEATRE_ID);
     const next = current.includes(id)
       ? current.filter((tid) => tid !== id)
       : [...current, id];
 
-    onChangeTheatreIds(
-      next.length === 0 ? [ALL_KUKATPALLY_THEATRE_ID] : next
-    );
+    onChangeTheatreIds(next.length === 0 ? [ANY_THEATRE_ID] : next);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -269,8 +263,8 @@ export function AlertCreatorCard({
     }
     setEmailError("");
 
-    const finalTheatreIds = isAllKukatpallySelected
-      ? [ALL_KUKATPALLY_THEATRE_ID]
+    const finalTheatreIds = isAnyTheatreSelected
+      ? [ANY_THEATRE_ID]
       : selectedTheatresList.map((t) => t.id);
     const finalTheatreNames = selectedTheatresList.map((t) => t.name);
 
@@ -400,8 +394,8 @@ export function AlertCreatorCard({
   const triggerSummaryTitle = formatTheatreSelectionSummary(
     selectedTheatresList.map((t) => t.name)
   );
-  const triggerFormatTags = isAllKukatpallySelected
-    ? ALL_KUKATPALLY_OPTION.formatTags
+  const triggerFormatTags = isAnyTheatreSelected
+    ? ANY_THEATRE_OPTION.formatTags
     : Array.from(
         new Set(selectedTheatresList.flatMap((t) => t.formatTags))
       ).slice(0, 5);
@@ -598,13 +592,13 @@ export function AlertCreatorCard({
           )}
         </div>
 
-        {/* Field 2: Kukatpally 20 km Multi-Theatre Selector */}
+        {/* Field 2: District Hyderabad Theatre Multi-Selector */}
         <div ref={theatreRef} className="relative">
           <div className="mb-1.5 flex items-center justify-between">
             <label className="text-xs font-medium text-zinc-300">
-              2. Hyderabad Theatres (within 20 km of Kukatpally)
+              2. Theatre
             </label>
-            {!isAllKukatpallySelected && (
+            {!isAnyTheatreSelected && (
               <span className="font-mono-num text-[10px] font-medium text-[#c4b5fd]">
                 {selectedTheatresList.length} selected
               </span>
@@ -626,10 +620,10 @@ export function AlertCreatorCard({
                 <span className="truncate text-sm font-medium text-zinc-100">
                   {triggerSummaryTitle}
                 </span>
-                {!isAllKukatpallySelected &&
+                {!isAnyTheatreSelected &&
                   selectedTheatresList.length === 1 && (
-                    <span className="font-mono-num shrink-0 rounded border border-[#27272a] bg-[#121215] px-1.5 py-0.5 text-[10px] text-zinc-400">
-                      {selectedTheatresList[0].distanceKm} km
+                    <span className="shrink-0 text-[11px] text-zinc-500">
+                      • {selectedTheatresList[0].area}
                     </span>
                   )}
               </div>
@@ -662,7 +656,7 @@ export function AlertCreatorCard({
                 />
               </div>
 
-              {/* Quick Area & Screen Filter Pills */}
+              {/* Quick Locality & Screen Filter Pills */}
               <div className="mb-2.5 flex flex-wrap gap-1.5">
                 {THEATRE_FILTERS.map((pill) => {
                   const active = theatreFilter === pill.key;
@@ -683,41 +677,40 @@ export function AlertCreatorCard({
                 })}
               </div>
 
-              {/* Pinned Top Option: All within 20 km */}
+              {/* Pinned Top Option: Any Theatre */}
               <button
                 type="button"
-                onClick={() => toggleTheatreId(ALL_KUKATPALLY_THEATRE_ID)}
+                onClick={() => toggleTheatreId(ANY_THEATRE_ID)}
                 className={`mb-2 flex w-full items-center justify-between rounded-lg border px-2.5 py-2 text-left transition-colors cursor-pointer ${
-                  isAllKukatpallySelected
+                  isAnyTheatreSelected
                     ? "border-[#8b5cf6]/60 bg-[#8b5cf6]/15 text-zinc-100"
                     : "border-[#27272a] bg-[#121215]/70 text-zinc-300 hover:border-zinc-700"
                 }`}
               >
                 <div>
                   <div className="text-xs font-semibold">
-                    {ALL_KUKATPALLY_OPTION.name}
+                    {ANY_THEATRE_OPTION.name}
                   </div>
                   <div className="mt-0.5 text-[10px] text-zinc-400">
-                    Covers KPHB, Moosapet, Miyapur, Gachibowli, Ameerpet,
-                    Khairatabad &amp; RTC X Roads
+                    {ANY_THEATRE_OPTION.area}
                   </div>
                 </div>
-                {isAllKukatpallySelected && (
+                {isAnyTheatreSelected && (
                   <Check className="h-3.5 w-3.5 shrink-0 text-[#a78bfa]" />
                 )}
               </button>
 
-              {/* Grouped Proximity Zones */}
+              {/* Grouped by Area / Locality */}
               <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
-                {groupedTheatres.map(({ zone, items }) => (
-                  <div key={zone.id}>
+                {groupedTheatres.map(({ locality, items }) => (
+                  <div key={locality.id}>
                     <div className="sticky top-0 z-10 mb-1 bg-[#09090b]/95 px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 backdrop-blur-sm">
-                      {zone.label}
+                      {locality.label}
                     </div>
                     <div className="space-y-1">
                       {items.map((theatre) => {
                         const selected =
-                          !isAllKukatpallySelected &&
+                          !isAnyTheatreSelected &&
                           selectedTheatreIds.includes(theatre.id);
                         return (
                           <button
@@ -741,15 +734,10 @@ export function AlertCreatorCard({
                                 {selected && <Check className="h-2.5 w-2.5" />}
                               </span>
                               <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="truncate text-xs font-medium">
-                                    {theatre.name}
-                                  </span>
-                                  <span className="font-mono-num shrink-0 rounded bg-zinc-800/90 px-1.5 py-0.5 text-[10px] text-zinc-300">
-                                    {theatre.distanceKm.toFixed(1)} km
-                                  </span>
+                                <div className="truncate text-xs font-medium">
+                                  {theatre.name}
                                 </div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-zinc-500">
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-500">
                                   <span>{theatre.area}</span>
                                   <span>•</span>
                                   <span>{theatre.formatTags.join(" / ")}</span>
@@ -773,8 +761,8 @@ export function AlertCreatorCard({
               {/* Footer Done Bar */}
               <div className="mt-2 flex items-center justify-between border-t border-[#27272a] pt-2">
                 <span className="text-[11px] text-zinc-400">
-                  {isAllKukatpallySelected
-                    ? "All 33 Kukatpally-zone cinemas selected"
+                  {isAnyTheatreSelected
+                    ? "Monitoring any District Hyderabad theatre"
                     : `${selectedTheatresList.length} theatre${
                         selectedTheatresList.length > 1 ? "s" : ""
                       } selected`}

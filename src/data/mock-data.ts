@@ -1,12 +1,11 @@
 export {
-  ALL_KUKATPALLY_OPTION,
-  ALL_KUKATPALLY_THEATRE_ID,
-  KUKATPALLY_20KM_THEATRES,
-  KUKATPALLY_COORDS,
-  THEATRE_ZONES,
+  ANY_THEATRE_ID,
+  ANY_THEATRE_OPTION,
+  DISTRICT_THEATRES,
   THEATRES,
+  THEATRE_LOCALITIES,
   formatTheatreSelectionSummary,
-} from "@/data/hyderabad-theatres";
+} from "@/data/district-theatres";
 
 export function getNextSevenDays(): {
   iso: string;

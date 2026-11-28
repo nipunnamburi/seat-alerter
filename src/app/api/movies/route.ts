@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   HYD_MOVIES_RANKED_KEY,
-  syncHyderabadMovies,
-} from "@/lib/fetcher/sync-hyderabad-movies";
+  syncDistrictMovies,
+} from "@/lib/fetcher/district-hyderabad";
 import { rankAndSerializeMovies } from "@/lib/movies/rank-movies";
 import { prisma } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
@@ -24,9 +24,9 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 2. Manual refresh triggers live two-tier discovery sync immediately
+    // 2. Manual refresh triggers live District discovery sync immediately
     if (forceRefresh) {
-      const synced = await syncHyderabadMovies({ force: true });
+      const synced = await syncDistrictMovies({ force: true });
       return NextResponse.json({
         movies: synced.movies,
         source: synced.source,
@@ -49,8 +49,8 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 4. Empty or all-stale cache: run live two-tier sync (BMS/District -> TMDB India)
-    const initialSync = await syncHyderabadMovies({ force: true });
+    // 4. Empty or all-stale cache: run District catalog sync (+ TMDB backup if blocked)
+    const initialSync = await syncDistrictMovies({ force: true });
     return NextResponse.json({
       movies: initialSync.movies,
       source: initialSync.source,

@@ -9,8 +9,8 @@ export type RawMovieBookingStatus =
   | "LIMITED_SHOWS";
 
 export type MovieDataSource =
-  | "BMS_LIVE"
   | "DISTRICT_LIVE"
+  | "APIFY_DISTRICT"
   | "TMDB_INDIA_FALLBACK"
   | "REDIS_CACHE"
   | "POSTGRES_CACHE"
@@ -21,13 +21,20 @@ export type AlertStatus =
   | "Tickets Opened — Closed"
   | "Cancelled";
 
-export type TheatreZone = "ALL" | "Z1" | "Z2" | "Z3" | "Z4";
+export type TheatreLocality =
+  | "ALL"
+  | "KUKATPALLY"
+  | "MOOSAPET"
+  | "MIYAPUR"
+  | "GACHIBOWLI"
+  | "CENTRAL";
 
 export type TheatreVenueType = "ANY" | "MULTIPLEX" | "SINGLE_SCREEN";
 
 export interface MovieOption {
   id: string;
-  externalCode: string;
+  districtSlug: string;
+  districtUrl: string;
   title: string;
   language: string;
   bookingStatus: BookingAvailability;
@@ -48,9 +55,8 @@ export interface TheatreOption {
   id: string;
   name: string;
   area: string;
-  distanceKm: number;
-  zone: TheatreZone;
-  zoneLabel: string;
+  locality: TheatreLocality;
+  localityLabel: string;
   venueType: TheatreVenueType;
   formatTags: string[];
   keywords: string[];
@@ -68,6 +74,7 @@ export interface TicketAlert {
   email: string;
   status: AlertStatus;
   manageToken?: string;
+  districtUrl?: string;
   createdAt: string;
   triggeredAt?: string | null;
   simulatedShowtimes?: string[];

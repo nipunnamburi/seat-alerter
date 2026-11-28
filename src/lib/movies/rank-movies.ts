@@ -26,10 +26,12 @@ export function isRelevantRelease(movie: CachedMovie, now = new Date()): boolean
 
 export function getLanguagePriority(language: string): number {
   const norm = language.trim().toLowerCase();
-  if (norm === "telugu" || norm === "te") return 3;
-  if (norm === "hindi" || norm === "hi") return 2;
-  if (norm === "english" || norm === "en") return 2;
-  if (norm === "tamil" || norm === "ta") return 1;
+  if (norm === "telugu" || norm === "te") return 4;
+  if (norm === "hindi" || norm === "hi") return 3;
+  if (norm === "english" || norm === "en") return 3;
+  if (norm === "tamil" || norm === "ta") return 2;
+  if (norm === "malayalam" || norm === "ml") return 2;
+  if (norm === "kannada" || norm === "kn") return 1;
   return 0;
 }
 
@@ -117,8 +119,9 @@ export function rankAndSerializeMovies(
   return sorted.map((m) => {
     const isNew = isWithin48Hours(m.firstSeenAt, now);
     return {
-      id: m.externalCode,
-      externalCode: m.externalCode,
+      id: m.districtSlug,
+      districtSlug: m.districtSlug,
+      districtUrl: m.districtUrl,
       title: m.title,
       language: m.language,
       bookingStatus: mapBookingStatusToDisplay(m.bookingStatus),

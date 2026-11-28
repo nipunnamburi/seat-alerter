@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import {
-  flushMovieCaches,
-  syncHyderabadMovies,
-} from "@/lib/fetcher/sync-hyderabad-movies";
+  flushDistrictMovieCaches,
+  syncDistrictMovies,
+} from "@/lib/fetcher/district-hyderabad";
 
 export async function POST() {
   try {
-    await flushMovieCaches();
-    const result = await syncHyderabadMovies({ force: true });
+    await flushDistrictMovieCaches();
+    const result = await syncDistrictMovies({ force: true });
 
     console.info(
       `[POST /api/movies/sync] source=${result.source} count=${result.count} purged=${result.purgedCount}`
@@ -26,7 +26,7 @@ export async function POST() {
         movies: [],
         count: 0,
         source: "NONE",
-        error: "Failed to sync Hyderabad movie catalog.",
+        error: "Failed to sync District Hyderabad movie catalog.",
       },
       { status: 500 }
     );

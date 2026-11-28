@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { formatTheatreSelectionSummary } from "@/data/hyderabad-theatres";
+import { formatTheatreSelectionSummary } from "@/data/district-theatres";
 import { AlertConfirmedEmail } from "@/emails/AlertConfirmedEmail";
 import { formatDateISOToLabel, mapPrismaAlertToDTO } from "@/lib/alert-mapper";
-import { invalidateRankedMoviesCache } from "@/lib/fetcher/sync-hyderabad-movies";
+import { invalidateDistrictMoviesCache } from "@/lib/fetcher/district-hyderabad";
 import { prisma } from "@/lib/prisma";
 import { canSendDailyEmails, incrementDailyEmailCount } from "@/lib/redis";
 import { APP_URL, RESEND_FROM_EMAIL, resend } from "@/lib/resend";
@@ -112,10 +112,10 @@ export async function POST(request: NextRequest) {
     });
 
     await prisma.cachedMovie.updateMany({
-      where: { externalCode: movieId },
+      where: { districtSlug: movieId },
       data: { activeAlertCount: { increment: 1 } },
     });
-    await invalidateRankedMoviesCache();
+    await invalidateDistrictMoviesCache();
 
     let emailSent = false;
     if (resend && (await canSendDailyEmails(1))) {
