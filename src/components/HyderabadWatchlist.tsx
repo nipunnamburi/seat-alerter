@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Bell, Clock, Film, Loader2, RefreshCw } from "lucide-react";
+import { Bell, Film, Loader2, RefreshCw } from "lucide-react";
 import type { MovieDataSource, MovieOption } from "@/types/alert";
 
 interface HyderabadWatchlistProps {
@@ -36,15 +36,14 @@ export function HyderabadWatchlist({
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold tracking-tight text-zinc-100">
-              Hyderabad Live Movies &amp; Watchlist
+              Hyderabad Movies &amp; Watchlist
             </h2>
             <span className="font-mono-num rounded border border-[#27272a] bg-[#121215] px-1.5 py-0.5 text-[10px] text-zinc-400">
               {SOURCE_LABELS[dataSource]}
             </span>
           </div>
           <p className="mt-0.5 text-xs text-zinc-500">
-            Current &amp; upcoming Hyderabad theatrical releases ranked by
-            freshness.
+            Current &amp; upcoming releases across all languages.
           </p>
         </div>
 
@@ -66,7 +65,7 @@ export function HyderabadWatchlist({
       {isLoading && movies.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-[#27272a] bg-[#121215] py-12 text-zinc-400">
           <Loader2 className="mb-2 h-5 w-5 animate-spin text-[#a78bfa]" />
-          <p className="text-xs">Syncing live Hyderabad theatrical movies...</p>
+          <p className="text-xs">Loading Hyderabad movie catalog...</p>
         </div>
       ) : movies.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#27272a] bg-[#121215]/50 px-5 py-10 text-center">
@@ -74,9 +73,8 @@ export function HyderabadWatchlist({
             No live movies fetched yet
           </p>
           <p className="mt-1 text-[11px] text-zinc-500">
-            Add <code className="text-zinc-300">TMDB_API_KEY</code> in{" "}
-            <code className="text-zinc-300">.env</code> for automatic India
-            theatrical fallback, or type any movie name above using{" "}
+            Click <strong className="text-zinc-300">Refresh Movies</strong> or
+            type any movie name above using{" "}
             <strong className="text-zinc-300">Track custom movie</strong>.
           </p>
         </div>
@@ -113,50 +111,22 @@ export function HyderabadWatchlist({
                       <span className="truncate text-sm font-medium text-zinc-100">
                         {movie.title}
                       </span>
-                      {movie.isNew && (
-                        <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-300 shadow-[0_0_10px_rgba(34,197,94,0.2)]">
-                          NEW
-                        </span>
-                      )}
                       <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
                         {movie.language}
                       </span>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          isOpen
-                            ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                            : "border border-amber-500/30 bg-amber-500/10 text-amber-400"
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            isOpen ? "bg-emerald-400" : "bg-amber-400"
-                          }`}
-                        />
-                        {movie.bookingStatus}
-                      </span>
+                      {isOpen && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                          {movie.bookingStatus}
+                        </span>
+                      )}
                     </div>
 
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
-                      <span>{movie.releaseLabel}</span>
-                      {movie.isNew && (
-                        <>
-                          <span>•</span>
-                          <span className="font-mono-num inline-flex items-center gap-1 text-zinc-400">
-                            <Clock className="h-3 w-3 text-emerald-400" />
-                            {movie.relativeDiscoveredTime}
-                          </span>
-                        </>
-                      )}
-                      {movie.activeAlertCount > 0 && (
-                        <>
-                          <span>•</span>
-                          <span className="font-mono-num text-[#c4b5fd]">
-                            {movie.activeAlertCount} tracking
-                          </span>
-                        </>
-                      )}
-                    </div>
+                    {movie.activeAlertCount > 0 && (
+                      <div className="mt-1 text-[11px] text-[#c4b5fd] font-mono-num">
+                        {movie.activeAlertCount} tracking
+                      </div>
+                    )}
                   </div>
                 </div>
 

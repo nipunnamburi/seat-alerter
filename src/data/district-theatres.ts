@@ -16,7 +16,7 @@ export const THEATRE_LOCALITIES: {
 export const ANY_THEATRE_OPTION: TheatreOption = {
   id: ANY_THEATRE_ID,
   name: "Any Theatre",
-  area: "All District Hyderabad Cinemas",
+  area: "All Cinemas",
   locality: "ALL",
   localityLabel: "All Theatres",
   venueType: "ANY",

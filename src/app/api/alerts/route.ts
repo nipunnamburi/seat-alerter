@@ -3,7 +3,10 @@ import { z } from "zod";
 import { formatTheatreSelectionSummary } from "@/data/district-theatres";
 import { AlertConfirmedEmail } from "@/emails/AlertConfirmedEmail";
 import { formatDateISOToLabel, mapPrismaAlertToDTO } from "@/lib/alert-mapper";
-import { invalidateDistrictMoviesCache } from "@/lib/fetcher/district-hyderabad";
+import {
+  findCachedMovieByTitle,
+  invalidateDistrictMoviesCache,
+} from "@/lib/fetcher/district-hyderabad";
 import { prisma } from "@/lib/prisma";
 import { canSendDailyEmails, incrementDailyEmailCount } from "@/lib/redis";
 import { APP_URL, RESEND_FROM_EMAIL, resend } from "@/lib/resend";
@@ -72,6 +75,18 @@ export async function POST(request: NextRequest) {
     const { movieId, movieTitle, theatreIds, theatreNames, targetDate, email } =
       parsed.data;
 
+    // If user entered a custom movie or TMDB ID, resolve immediately if District already lists it
+    let resolvedMovieId = movieId;
+    if (movieId.startsWith("custom-") || movieId.startsWith("tmdb-")) {
+      const cachedMovies = await prisma.cachedMovie.findMany({
+        select: { districtSlug: true, title: true },
+      });
+      const matched = findCachedMovieByTitle(movieTitle, cachedMovies);
+      if (matched) {
+        resolvedMovieId = matched.districtSlug;
+      }
+    }
+
     const sortedTheatreIds = Array.from(new Set(theatreIds)).sort();
     const theatreKey = sortedTheatreIds.join(",");
     const theatreSummary = formatTheatreSelectionSummary(theatreNames);
@@ -79,7 +94,7 @@ export async function POST(request: NextRequest) {
     const existing = await prisma.alert.findFirst({
       where: {
         email,
-        movieId,
+        movieId: resolvedMovieId,
         theatreKey,
         targetDate,
         status: "MONITORING",
@@ -101,7 +116,7 @@ export async function POST(request: NextRequest) {
     const created = await prisma.alert.create({
       data: {
         email,
-        movieId,
+        movieId: resolvedMovieId,
         movieTitle,
         theatreIds: sortedTheatreIds,
         theatreNames,
@@ -112,7 +127,7 @@ export async function POST(request: NextRequest) {
     });
 
     await prisma.cachedMovie.updateMany({
-      where: { districtSlug: movieId },
+      where: { districtSlug: resolvedMovieId },
       data: { activeAlertCount: { increment: 1 } },
     });
     await invalidateDistrictMoviesCache();

@@ -4,6 +4,7 @@ import { TicketsOpenedEmail } from "@/emails/TicketsOpenedEmail";
 import { formatDateISOToLabel } from "@/lib/alert-mapper";
 import {
   fetchDistrictShowtimes,
+  findCachedMovieByTitle,
   findMatchingVenueForAlert,
   syncDistrictMovies,
 } from "@/lib/fetcher/district-hyderabad";
@@ -97,6 +98,49 @@ export async function POST(request: NextRequest) {
         moviesSync: moviesSyncInfo,
         message: "No active monitoring alerts.",
       });
+    }
+
+    // Auto-resolve any custom-* or tmdb-* alerts whose movie just appeared on District
+    const hasUnresolvedAlerts = monitoringAlerts.some(
+      (a) => a.movieId.startsWith("custom-") || a.movieId.startsWith("tmdb-")
+    );
+    let resolvedCustomCount = 0;
+
+    if (hasUnresolvedAlerts) {
+      const cachedMovies = await prisma.cachedMovie.findMany({
+        select: { districtSlug: true, title: true },
+      });
+
+      for (const alert of monitoringAlerts) {
+        if (
+          !alert.movieId.startsWith("custom-") &&
+          !alert.movieId.startsWith("tmdb-")
+        ) {
+          continue;
+        }
+        const matched = findCachedMovieByTitle(alert.movieTitle, cachedMovies);
+        if (!matched) continue;
+
+        const duplicateTarget = await prisma.alert.findFirst({
+          where: {
+            id: { not: alert.id },
+            email: alert.email,
+            movieId: matched.districtSlug,
+            theatreKey: alert.theatreKey,
+            targetDate: alert.targetDate,
+            status: "MONITORING",
+          },
+        });
+
+        if (!duplicateTarget) {
+          await prisma.alert.update({
+            where: { id: alert.id },
+            data: { movieId: matched.districtSlug },
+          });
+          alert.movieId = matched.districtSlug;
+          resolvedCustomCount += 1;
+        }
+      }
     }
 
     // Batch all MONITORING alerts by unique (movieSlug, targetDate) pair
@@ -225,6 +269,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       checkedPairs,
       matchedAlerts: matchedAlertsCount,
+      resolvedCustomAlerts: resolvedCustomCount,
       emailsSent,
       skippedRateLimit,
       moviesSync: moviesSyncInfo,

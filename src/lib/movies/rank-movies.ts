@@ -16,7 +16,7 @@ export function getStaleCutoffDate(now = new Date()): Date {
 }
 
 /**
- * Excludes movies released more than 35 days ago unless they currently have BOOKINGS_OPEN in Hyderabad.
+ * Excludes movies released more than 35 days ago unless they currently have BOOKINGS_OPEN.
  */
 export function isRelevantRelease(movie: CachedMovie, now = new Date()): boolean {
   if (movie.bookingStatus === "BOOKINGS_OPEN") return true;
@@ -35,28 +35,12 @@ export function getLanguagePriority(language: string): number {
   return 0;
 }
 
-export function formatRelativeDiscoveredTime(
-  firstSeenAt: Date,
-  now = new Date()
-): string {
-  const diffMs = Math.max(0, now.getTime() - firstSeenAt.getTime());
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return "Added just now";
-  if (minutes < 60) return `Added ${minutes}m ago`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Added ${hours}h ago`;
-
-  const days = Math.floor(hours / 24);
-  return `Added ${days}d ago`;
-}
-
 export function mapBookingStatusToDisplay(
   status: MovieBookingStatus
 ): BookingAvailability {
   if (status === "BOOKINGS_OPEN") return "Bookings Open";
   if (status === "LIMITED_SHOWS") return "Limited Shows";
-  return "Not Open Yet";
+  return "Upcoming";
 }
 
 function getTier(movie: CachedMovie, now: Date): number {
@@ -67,7 +51,7 @@ function getTier(movie: CachedMovie, now: Date): number {
 }
 
 /**
- * Deterministic freshness + Hyderabad regional relevance ranking:
+ * Deterministic freshness + regional relevance ranking:
  * 1. Newly Discovered (firstSeenAt < 48h): Telugu/Pan-India boost, then firstSeenAt DESC
  * 2. Bookings Open (BOOKINGS_OPEN): Telugu/Pan-India boost, then lastUpdatedAt DESC
  * 3. Upcoming (COMING_SOON): Telugu/Pan-India boost, nearest releaseDate ASC, then activeAlertCount DESC
@@ -117,23 +101,26 @@ export function rankAndSerializeMovies(
   });
 
   return sorted.map((m) => {
-    const isNew = isWithin48Hours(m.firstSeenAt, now);
+    const statusDisplay = mapBookingStatusToDisplay(m.bookingStatus);
+    const cleanLabel = (m.releaseLabel || "")
+      .replace(/\s*•\s*District Hyderabad/gi, "")
+      .replace(/District Hyderabad/gi, "")
+      .trim();
+
     return {
       id: m.districtSlug,
       districtSlug: m.districtSlug,
       districtUrl: m.districtUrl,
       title: m.title,
       language: m.language,
-      bookingStatus: mapBookingStatusToDisplay(m.bookingStatus),
+      bookingStatus: statusDisplay,
       rawBookingStatus: m.bookingStatus,
-      releaseLabel: m.releaseLabel || mapBookingStatusToDisplay(m.bookingStatus),
+      releaseLabel: cleanLabel || m.language,
       posterGradient: m.posterGradient,
       posterUrl: m.posterUrl,
       releaseDate: m.releaseDate ? m.releaseDate.toISOString() : null,
       firstSeenAt: m.firstSeenAt.toISOString(),
       lastUpdatedAt: m.lastUpdatedAt.toISOString(),
-      isNew,
-      relativeDiscoveredTime: formatRelativeDiscoveredTime(m.firstSeenAt, now),
       activeAlertCount: m.activeAlertCount,
     };
   });

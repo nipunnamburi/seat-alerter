@@ -1,5 +1,5 @@
 export type BookingAvailability =
-  | "Not Open Yet"
+  | "Upcoming"
   | "Limited Shows"
   | "Bookings Open";
 
@@ -45,8 +45,6 @@ export interface MovieOption {
   releaseDate?: string | null;
   firstSeenAt: string;
   lastUpdatedAt: string;
-  isNew: boolean;
-  relativeDiscoveredTime: string;
   activeAlertCount: number;
   isCustom?: boolean;
 }

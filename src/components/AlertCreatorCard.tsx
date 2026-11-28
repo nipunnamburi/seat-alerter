@@ -7,7 +7,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  Clock,
   Film,
   Loader2,
   Mail,
@@ -200,8 +199,7 @@ export function AlertCreatorCard({
     return movies.filter(
       (m) =>
         m.title.toLowerCase().includes(q) ||
-        m.language.toLowerCase().includes(q) ||
-        m.bookingStatus.toLowerCase().includes(q)
+        m.language.toLowerCase().includes(q)
     );
   }, [movies, movieSearch]);
 
@@ -424,7 +422,7 @@ export function AlertCreatorCard({
             {isLoadingMovies && !selectedMovie ? (
               <div className="flex items-center gap-2.5 py-1 text-xs text-zinc-400">
                 <Loader2 className="h-4 w-4 animate-spin text-[#a78bfa]" />
-                <span>Loading live Hyderabad theatrical releases...</span>
+                <span>Loading movies...</span>
               </div>
             ) : selectedMovie ? (
               <div className="flex items-center gap-3 min-w-0">
@@ -434,44 +432,21 @@ export function AlertCreatorCard({
                     <span className="truncate text-sm font-medium text-zinc-100">
                       {selectedMovie.title}
                     </span>
-                    {selectedMovie.isCustom ? (
+                    {selectedMovie.isCustom && (
                       <span className="rounded border border-[#8b5cf6]/40 bg-[#8b5cf6]/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#c4b5fd]">
                         Custom
                       </span>
-                    ) : (
-                      selectedMovie.isNew && (
-                        <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-300 shadow-[0_0_10px_rgba(34,197,94,0.25)]">
-                          NEW
-                        </span>
-                      )
                     )}
                     <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
                       {selectedMovie.language}
                     </span>
                   </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
-                    <span>{selectedMovie.releaseLabel}</span>
-                    <span>•</span>
-                    <span
-                      className={
-                        selectedMovie.bookingStatus === "Bookings Open" ||
-                        selectedMovie.bookingStatus === "Limited Shows"
-                          ? "text-emerald-400"
-                          : "text-amber-400"
-                      }
-                    >
+                  {(selectedMovie.bookingStatus === "Bookings Open" ||
+                    selectedMovie.bookingStatus === "Limited Shows") && (
+                    <div className="mt-0.5 text-[11px] text-emerald-400">
                       {selectedMovie.bookingStatus}
-                    </span>
-                    {selectedMovie.isNew && !selectedMovie.isCustom && (
-                      <>
-                        <span>•</span>
-                        <span className="font-mono-num inline-flex items-center gap-1 text-[10px] text-zinc-400">
-                          <Clock className="h-2.5 w-2.5 text-emerald-400" />
-                          {selectedMovie.relativeDiscoveredTime}
-                        </span>
-                      </>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -504,6 +479,9 @@ export function AlertCreatorCard({
               <div className="max-h-64 space-y-1 overflow-y-auto">
                 {filteredMovies.map((movie) => {
                   const active = movie.id === selectedMovieId;
+                  const isOpen =
+                    movie.bookingStatus === "Bookings Open" ||
+                    movie.bookingStatus === "Limited Shows";
                   return (
                     <button
                       key={movie.id}
@@ -523,34 +501,16 @@ export function AlertCreatorCard({
                       <div className="flex items-center gap-2.5 min-w-0">
                         <MovieThumbnail movie={movie} small />
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate text-xs font-medium">
-                              {movie.title}
-                            </span>
-                            {movie.isNew && (
-                              <span className="shrink-0 rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-300 shadow-[0_0_8px_rgba(34,197,94,0.2)]">
-                                NEW
-                              </span>
-                            )}
+                          <div className="truncate text-xs font-medium">
+                            {movie.title}
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-500">
                             <span>{movie.language}</span>
-                            <span>•</span>
-                            <span
-                              className={
-                                movie.bookingStatus === "Bookings Open" ||
-                                movie.bookingStatus === "Limited Shows"
-                                  ? "text-emerald-400"
-                                  : "text-amber-400"
-                              }
-                            >
-                              {movie.bookingStatus}
-                            </span>
-                            {movie.isNew && (
+                            {isOpen && (
                               <>
                                 <span>•</span>
-                                <span className="font-mono-num text-zinc-400">
-                                  {movie.relativeDiscoveredTime}
+                                <span className="text-emerald-400">
+                                  {movie.bookingStatus}
                                 </span>
                               </>
                             )}
@@ -592,7 +552,7 @@ export function AlertCreatorCard({
           )}
         </div>
 
-        {/* Field 2: District Hyderabad Theatre Multi-Selector */}
+        {/* Field 2: Theatre Multi-Selector */}
         <div ref={theatreRef} className="relative">
           <div className="mb-1.5 flex items-center justify-between">
             <label className="text-xs font-medium text-zinc-300">
@@ -762,7 +722,7 @@ export function AlertCreatorCard({
               <div className="mt-2 flex items-center justify-between border-t border-[#27272a] pt-2">
                 <span className="text-[11px] text-zinc-400">
                   {isAnyTheatreSelected
-                    ? "Monitoring any District Hyderabad theatre"
+                    ? "Monitoring any cinema"
                     : `${selectedTheatresList.length} theatre${
                         selectedTheatresList.length > 1 ? "s" : ""
                       } selected`}

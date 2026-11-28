@@ -18,7 +18,7 @@ import type { MovieDataSource, MovieOption, TheatreOption } from "@/types/alert"
 export const HYD_MOVIES_RANKED_KEY = "hyd_movies_ranked";
 export const HYD_MOVIES_LAST_SYNC_KEY = "hyd_movies_last_sync";
 const RANKED_CACHE_TTL_SECONDS = 300; // 5 minutes
-const SYNC_THROTTLE_TTL_SECONDS = 900; // 15 minutes
+const SYNC_THROTTLE_TTL_SECONDS = 300; // 5 minutes (aligned with QStash schedule)
 
 const DISTRICT_BASE_URL = "https://www.district.in";
 const DISTRICT_CITY = (process.env.DISTRICT_CITY || "hyderabad").toLowerCase();
@@ -107,13 +107,52 @@ function parseDateSafe(raw: string | undefined): Date | null {
 
 function formatReleaseShort(date: Date | null, language: string): string {
   if (!date || Number.isNaN(date.getTime())) {
-    return `${language} • District Hyderabad`;
+    return language;
   }
   const formatted = new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
   }).format(date);
   return `${formatted} • ${language}`;
+}
+
+export function normalizeMovieTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/\(\d{4}\)/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export function findCachedMovieByTitle<T extends { districtSlug: string; title: string }>(
+  movieTitle: string,
+  cachedMovies: T[]
+): T | null {
+  const target = normalizeMovieTitle(movieTitle);
+  if (!target) return null;
+
+  const liveDistrictMovies = cachedMovies.filter(
+    (m) =>
+      !m.districtSlug.startsWith("custom-") &&
+      !m.districtSlug.startsWith("tmdb-")
+  );
+
+  // 1. Exact normalized title match on live District movies first
+  const exactLive = liveDistrictMovies.find(
+    (m) => normalizeMovieTitle(m.title) === target
+  );
+  if (exactLive) return exactLive;
+
+  // 2. Partial match if user typed a slightly shorter/longer title (min 4 chars)
+  if (target.length >= 4) {
+    const partialLive = liveDistrictMovies.find((m) => {
+      const norm = normalizeMovieTitle(m.title);
+      return norm.includes(target) || target.includes(norm);
+    });
+    if (partialLive) return partialLive;
+  }
+
+  return null;
 }
 
 function buildDistrictHeaders(): Record<string, string> {
@@ -404,7 +443,7 @@ export async function fetchDistrictMovies(): Promise<DiscoveredDistrictMovie[]> 
               releaseLabel:
                 bookingStatus === "BOOKINGS_OPEN"
                   ? `Now Showing • ${language}`
-                  : `${language} • District Hyderabad`,
+                  : language,
               posterGradient: POSTER_GRADIENTS[idx % POSTER_GRADIENTS.length],
             });
           } else {
