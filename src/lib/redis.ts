@@ -12,13 +12,24 @@ export const redis: Redis | null =
     : null;
 
 export const RESEND_DAILY_FREE_LIMIT = 100;
+export const GMAIL_SMTP_DAILY_LIMIT = 500;
+
+export function getDailyEmailLimit(): number {
+  const hasSmtp = Boolean(
+    process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim()
+  );
+  return hasSmtp ? GMAIL_SMTP_DAILY_LIMIT : RESEND_DAILY_FREE_LIMIT;
+}
 
 export function getDailyCounterKey(date = new Date()): string {
   const yyyyMmDd = date.toISOString().split("T")[0];
-  return `resend_daily_count:${yyyyMmDd}`;
+  return `email_daily_count:${yyyyMmDd}`;
 }
 
-export function getDistrictHashKey(movieSlug: string, targetDate: string): string {
+export function getDistrictHashKey(
+  movieSlug: string,
+  targetDate: string
+): string {
   return `district_hash:${movieSlug}:${targetDate}`;
 }
 
@@ -41,7 +52,7 @@ export async function canSendDailyEmails(count = 1): Promise<boolean> {
   if (!redis) return true;
   const key = getDailyCounterKey();
   const current = (await redis.get<number>(key)) ?? 0;
-  return current + count <= RESEND_DAILY_FREE_LIMIT;
+  return current + count <= getDailyEmailLimit();
 }
 
 export async function incrementDailyEmailCount(count = 1): Promise<number> {

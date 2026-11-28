@@ -6,13 +6,9 @@ import {
   fetchDistrictShowtimes,
   findMatchingVenueForAlert,
 } from "@/lib/fetcher/district-hyderabad";
+import { sendSingleEmail } from "@/lib/mailer";
 import { prisma } from "@/lib/prisma";
-import {
-  acquireAlertSentLock,
-  canSendDailyEmails,
-  incrementDailyEmailCount,
-} from "@/lib/redis";
-import { RESEND_FROM_EMAIL, resend } from "@/lib/resend";
+import { acquireAlertSentLock } from "@/lib/redis";
 
 export async function POST(
   _request: NextRequest,
@@ -55,30 +51,22 @@ export async function POST(
 
     let emailSent = false;
     const lockAcquired = await acquireAlertSentLock(alert.id);
-    if (lockAcquired && resend && (await canSendDailyEmails(1))) {
-      try {
-        const result = await resend.emails.send({
-          from: RESEND_FROM_EMAIL,
-          to: alert.email,
-          subject: `🎟️ Tickets Just Opened on District: ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
-          react: TicketsOpenedEmail({
-            movieTitle: alert.movieTitle,
-            theatreName:
-              matchedVenue?.theatreName ||
-              alert.theatreNames[0] ||
-              "Hyderabad Theatres",
-            targetDateLabel: formatDateISOToLabel(alert.targetDate),
-            showtimes,
-            districtUrl,
-          }),
-        });
-        if (!result.error) {
-          emailSent = true;
-          await incrementDailyEmailCount(1);
-        }
-      } catch (mailError) {
-        console.error("Simulation Resend error:", mailError);
-      }
+    if (lockAcquired) {
+      const mailResult = await sendSingleEmail({
+        to: alert.email,
+        subject: `🎟️ Tickets Just Opened on District: ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
+        react: TicketsOpenedEmail({
+          movieTitle: alert.movieTitle,
+          theatreName:
+            matchedVenue?.theatreName ||
+            alert.theatreNames[0] ||
+            "Hyderabad Theatres",
+          targetDateLabel: formatDateISOToLabel(alert.targetDate),
+          showtimes,
+          districtUrl,
+        }),
+      });
+      emailSent = mailResult.sent;
     }
 
     await prisma.alert.deleteMany({

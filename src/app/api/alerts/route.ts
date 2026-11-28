@@ -7,9 +7,9 @@ import {
   findCachedMovieByTitle,
   invalidateDistrictMoviesCache,
 } from "@/lib/fetcher/district-hyderabad";
+import { sendSingleEmail } from "@/lib/mailer";
 import { prisma } from "@/lib/prisma";
-import { canSendDailyEmails, incrementDailyEmailCount } from "@/lib/redis";
-import { APP_URL, RESEND_FROM_EMAIL, resend } from "@/lib/resend";
+import { APP_URL } from "@/lib/resend";
 
 const createAlertSchema = z.object({
   movieId: z.string().min(1, "Movie ID is required"),
@@ -132,43 +132,29 @@ export async function POST(request: NextRequest) {
     });
     await invalidateDistrictMoviesCache();
 
-    let emailSent = false;
-    if (resend && (await canSendDailyEmails(1))) {
-      try {
-        const targetDateLabel = formatDateISOToLabel(targetDate);
-        const manageUrl = `${APP_URL}/?manageEmail=${encodeURIComponent(
-          email
-        )}&token=${encodeURIComponent(created.manageToken)}`;
+    const targetDateLabel = formatDateISOToLabel(targetDate);
+    const manageUrl = `${APP_URL}/?manageEmail=${encodeURIComponent(
+      email
+    )}&token=${encodeURIComponent(created.manageToken)}`;
 
-        const sendResult = await resend.emails.send({
-          from: RESEND_FROM_EMAIL,
-          to: email,
-          subject: `Alert Active: ${movieTitle} at ${theatreSummary}`,
-          react: AlertConfirmedEmail({
-            movieTitle,
-            theatreName: theatreNames.join(", "),
-            targetDateLabel,
-            email,
-            manageUrl,
-          }),
-        });
-
-        if (!sendResult.error) {
-          emailSent = true;
-          await incrementDailyEmailCount(1);
-        } else {
-          console.error("Resend confirmation error:", sendResult.error);
-        }
-      } catch (mailError) {
-        console.error("Resend send failed:", mailError);
-      }
-    }
+    const mailResult = await sendSingleEmail({
+      to: email,
+      subject: `Alert Active: ${movieTitle} at ${theatreSummary}`,
+      react: AlertConfirmedEmail({
+        movieTitle,
+        theatreName: theatreNames.join(", "),
+        targetDateLabel,
+        email,
+        manageUrl,
+      }),
+    });
 
     return NextResponse.json(
       {
         alert: mapPrismaAlertToDTO(created),
         duplicate: false,
-        emailSent,
+        emailSent: mailResult.sent,
+        emailProvider: mailResult.provider,
       },
       { status: 201 }
     );

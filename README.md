@@ -79,7 +79,7 @@ flowchart LR
 | **Database & ORM** | Supabase PostgreSQL + Prisma 6 | Persistent `Alert`, `CachedMovie`, and `Theatre` tables (`DATABASE_URL` pooler + `DIRECT_URL` migrations) |
 | **Cache & Locks** | Upstash Redis (`@upstash/redis`) | Ranked movie cache, `SHA-256` showtime hashes, `SETNX` idempotency locks, daily rate counters |
 | **Scheduler** | Upstash QStash (`@upstash/qstash`) | Signed 5-minute cron triggers with `CRON_SECRET` / QStash signature verification |
-| **Email Pipeline** | Resend + `@react-email/components` | Dark-themed transactional emails (Confirmation #1 & Tickets Opened #2) |
+| **Email Pipeline** | Gmail SMTP (`nodemailer`) + Resend + `@react-email/components` | Sends dark-themed transactional emails (Confirmation #1 & Tickets Opened #2) to any email |
 | **Validation & Parsing** | Zod + Cheerio | Strict API schema validation & lightweight HTML/SSR JSON extraction |
 
 ---

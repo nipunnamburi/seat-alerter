@@ -8,16 +8,15 @@ import {
   findMatchingVenueForAlert,
   syncDistrictMovies,
 } from "@/lib/fetcher/district-hyderabad";
+import { sendBatchEmails, type EmailMessage } from "@/lib/mailer";
 import { prisma } from "@/lib/prisma";
 import {
-  RESEND_DAILY_FREE_LIMIT,
   acquireAlertSentLock,
   canSendDailyEmails,
   getDailyCounterKey,
-  incrementDailyEmailCount,
+  getDailyEmailLimit,
   redis,
 } from "@/lib/redis";
-import { RESEND_FROM_EMAIL, resend } from "@/lib/resend";
 
 async function isAuthorizedCronRequest(
   request: NextRequest,
@@ -61,7 +60,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // Sync District Hyderabad movie catalog (throttled every 15 minutes via Redis)
+    // Sync District Hyderabad movie catalog (5-minute window via Redis)
     let moviesSyncInfo: {
       synced: boolean;
       source: string;
@@ -172,12 +171,7 @@ export async function POST(request: NextRequest) {
         movieId: string;
         theatreKey: string;
         targetDate: string;
-        payload: {
-          from: string;
-          to: string;
-          subject: string;
-          react: React.ReactElement;
-        };
+        payload: EmailMessage;
       }[] = [];
 
       for (const alert of alertsForPair) {
@@ -200,7 +194,6 @@ export async function POST(request: NextRequest) {
           theatreKey: alert.theatreKey,
           targetDate: alert.targetDate,
           payload: {
-            from: RESEND_FROM_EMAIL,
             to: alert.email,
             subject: `🎟️ Tickets Just Opened on District: ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
             react: TicketsOpenedEmail({
@@ -222,23 +215,16 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
-      if (resend) {
-        for (let i = 0; i < emailBatch.length; i += 100) {
-          const chunk = emailBatch.slice(i, i + 100);
-          const batchResult = await resend.batch.send(
-            chunk.map((item) => item.payload)
-          );
-          if (!batchResult.error) {
-            emailsSent += chunk.length;
-            await incrementDailyEmailCount(chunk.length);
-          } else {
-            console.error("Resend batch send error:", batchResult.error);
-          }
-        }
-      }
+      const batchSend = await sendBatchEmails(
+        emailBatch.map((item) => item.payload)
+      );
+      emailsSent += batchSend.sentIndices.length;
+
+      const sentItems = batchSend.sentIndices.map((idx) => emailBatch[idx]);
+      if (sentItems.length === 0) continue;
 
       // Close triggered alerts in PostgreSQL
-      for (const item of emailBatch) {
+      for (const item of sentItems) {
         await prisma.alert.deleteMany({
           where: {
             id: { not: item.alertId },
@@ -253,7 +239,7 @@ export async function POST(request: NextRequest) {
 
       await prisma.alert.updateMany({
         where: {
-          id: { in: emailBatch.map((b) => b.alertId) },
+          id: { in: sentItems.map((b) => b.alertId) },
         },
         data: {
           status: "TRIGGERED_CLOSED",
@@ -262,6 +248,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const dailyLimit = getDailyEmailLimit();
     const dailySentTotal = redis
       ? (await redis.get<number>(getDailyCounterKey())) ?? 0
       : emailsSent;
@@ -273,7 +260,7 @@ export async function POST(request: NextRequest) {
       emailsSent,
       skippedRateLimit,
       moviesSync: moviesSyncInfo,
-      dailyQuotaUsed: `${dailySentTotal}/${RESEND_DAILY_FREE_LIMIT}`,
+      dailyQuotaUsed: `${dailySentTotal}/${dailyLimit}`,
     });
   } catch (error) {
     console.error("POST /api/cron/check-alerts error:", error);
