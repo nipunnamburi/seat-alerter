@@ -112,7 +112,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: "28px",
   },
   brand: {
-    color: "#a78bfa",
+    color: "#fb7185",
     fontSize: "12px",
     fontWeight: 700,
     letterSpacing: "0.08em",

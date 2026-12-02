@@ -21,7 +21,7 @@ export function Navbar({ totalAlertsCount, onOpenLookupDrawer }: NavbarProps) {
               className="h-8 w-8 rounded-lg object-contain"
             />
             <span className="text-base font-semibold tracking-tight text-zinc-100 sm:text-lg">
-              Seat <span className="text-[#a78bfa]">Alerter</span>
+              Seat <span className="text-[#fb7185]">Alerter</span>
             </span>
           </div>
 
@@ -38,11 +38,12 @@ export function Navbar({ totalAlertsCount, onOpenLookupDrawer }: NavbarProps) {
         <button
           type="button"
           onClick={onOpenLookupDrawer}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#27272a] bg-[#121215] px-3.5 text-xs font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900 transition-colors cursor-pointer"
+          className="inline-flex h-10 sm:h-9 items-center gap-2 rounded-lg border border-[#27272a] bg-[#121215] px-3 sm:px-3.5 text-xs font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900 transition-colors cursor-pointer shrink-0"
         >
-          <MailSearch className="h-3.5 w-3.5 text-[#a78bfa]" />
-          <span>Manage / Close Alerts</span>
-          <span className="font-mono-num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#8b5cf6]/15 px-1.5 text-[11px] font-semibold text-[#c4b5fd]">
+          <MailSearch className="h-3.5 w-3.5 text-[#fb7185]" />
+          <span className="sm:hidden">Alerts</span>
+          <span className="hidden sm:inline">Manage / Close Alerts</span>
+          <span className="font-mono-num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e11d48]/15 px-1.5 text-[11px] font-semibold text-[#fda4af]">
             {totalAlertsCount}
           </span>
         </button>

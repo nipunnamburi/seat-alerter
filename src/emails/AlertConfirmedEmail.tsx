@@ -112,7 +112,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: "28px",
   },
   brand: {
-    color: "#a78bfa",
+    color: "#fb7185",
     fontSize: "12px",
     fontWeight: 700,
     letterSpacing: "0.08em",
@@ -127,7 +127,7 @@ const styles: Record<string, React.CSSProperties> = {
     marginBottom: "14px",
   },
   badgePurpleText: {
-    color: "#c4b5fd",
+    color: "#fda4af",
     fontSize: "11px",
     fontWeight: 600,
     margin: 0,
@@ -176,7 +176,7 @@ const styles: Record<string, React.CSSProperties> = {
     marginBottom: "20px",
   },
   buttonPurple: {
-    backgroundColor: "#8b5cf6",
+    backgroundColor: "#e11d48",
     borderRadius: "10px",
     color: "#ffffff",
     display: "inline-block",
