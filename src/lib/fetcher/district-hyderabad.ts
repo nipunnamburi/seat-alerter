@@ -945,6 +945,10 @@ export async function fetchDistrictShowtimes(
     }
   }
 
+  if (venues.length > 0) {
+    await upsertDiscoveredTheatres(venues);
+  }
+
   return {
     movieSlug,
     targetDate,
@@ -953,6 +957,38 @@ export async function fetchDistrictShowtimes(
     source,
     venues,
   };
+}
+
+/**
+ * Upserts newly discovered District venues into the Theatre table so the
+ * theatre catalog stays up to date automatically.
+ */
+async function upsertDiscoveredTheatres(
+  venues: DistrictVenueShowtimes[]
+): Promise<void> {
+  try {
+    for (const venue of venues) {
+      if (!venue.theatreId || !venue.theatreName) continue;
+      await prisma.theatre.upsert({
+        where: { slug: venue.theatreId },
+        create: {
+          slug: venue.theatreId,
+          name: venue.theatreName,
+          area: "Hyderabad",
+          locality: "hyderabad",
+          localityLabel: "Hyderabad",
+          venueType: "multiplex",
+          formatTags: [],
+          keywords: [venue.theatreName.toLowerCase()],
+        },
+        update: {
+          name: venue.theatreName,
+        },
+      });
+    }
+  } catch (err) {
+    console.error("upsertDiscoveredTheatres failed:", err);
+  }
 }
 
 /**
