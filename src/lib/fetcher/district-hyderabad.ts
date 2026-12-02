@@ -1354,7 +1354,7 @@ export async function fetchDistrictShowtimes(
  * theatre catalog stays up to date automatically.
  */
 async function upsertDiscoveredTheatres(
-  venues: DistrictVenueShowtimes[]
+  venues: DistrictShowtimeVenue[]
 ): Promise<void> {
   try {
     for (const venue of venues) {
