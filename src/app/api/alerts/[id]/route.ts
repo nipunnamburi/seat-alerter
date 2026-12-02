@@ -49,16 +49,13 @@ async function handleCloseAlert(
       return NextResponse.json({ error: "Alert not found" }, { status: 404 });
     }
 
-    const emailMatches =
-      parsed.data.email &&
-      existing.email.toLowerCase() === parsed.data.email.toLowerCase();
     const tokenMatches =
       parsed.data.manageToken &&
       existing.manageToken === parsed.data.manageToken;
 
-    if (!emailMatches && !tokenMatches) {
+    if (!tokenMatches) {
       return NextResponse.json(
-        { error: "Forbidden: email or token does not match this alert" },
+        { error: "Forbidden: valid manageToken is required to cancel this alert" },
         { status: 403 }
       );
     }

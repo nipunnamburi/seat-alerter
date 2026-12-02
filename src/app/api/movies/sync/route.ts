@@ -4,6 +4,8 @@ import {
   syncDistrictMovies,
 } from "@/lib/fetcher/district-hyderabad";
 
+export const maxDuration = 60;
+
 export async function POST() {
   try {
     await flushDistrictMovieCaches();

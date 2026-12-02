@@ -13,10 +13,13 @@ import { prisma } from "@/lib/prisma";
 import {
   acquireAlertSentLock,
   canSendDailyEmails,
+  getAlertSentLockKey,
   getDailyCounterKey,
   getDailyEmailLimit,
   redis,
 } from "@/lib/redis";
+
+export const maxDuration = 60;
 
 async function isAuthorizedCronRequest(
   request: NextRequest,
@@ -51,8 +54,8 @@ async function isAuthorizedCronRequest(
   return false;
 }
 
-export async function POST(request: NextRequest) {
-  const rawBody = await request.text();
+async function handleCronCheck(request: NextRequest) {
+  const rawBody = request.method === "POST" ? await request.text() : "";
   const authorized = await isAuthorizedCronRequest(request, rawBody);
 
   if (!authorized) {
@@ -183,9 +186,10 @@ export async function POST(request: NextRequest) {
 
         matchedAlertsCount += 1;
 
-        // Idempotency lock: guarantee Email #2 is never dispatched twice for this alert
-        const lockAcquired = await acquireAlertSentLock(alert.id);
-        if (!lockAcquired) continue;
+        // Skip if already locked from a previous send
+        if (redis && (await redis.get(getAlertSentLockKey(alert.id)))) {
+          continue;
+        }
 
         emailBatch.push({
           alertId: alert.id,
@@ -222,6 +226,11 @@ export async function POST(request: NextRequest) {
 
       const sentItems = batchSend.sentIndices.map((idx) => emailBatch[idx]);
       if (sentItems.length === 0) continue;
+
+      // Acquire 72-hour idempotency lock only after email dispatch succeeds
+      await Promise.all(
+        sentItems.map((item) => acquireAlertSentLock(item.alertId))
+      );
 
       // Close triggered alerts in PostgreSQL
       for (const item of sentItems) {
@@ -263,10 +272,18 @@ export async function POST(request: NextRequest) {
       dailyQuotaUsed: `${dailySentTotal}/${dailyLimit}`,
     });
   } catch (error) {
-    console.error("POST /api/cron/check-alerts error:", error);
+    console.error("Cron alert check error:", error);
     return NextResponse.json(
       { error: "Cron alert check failed" },
       { status: 500 }
     );
   }
+}
+
+export async function GET(request: NextRequest) {
+  return handleCronCheck(request);
+}
+
+export async function POST(request: NextRequest) {
+  return handleCronCheck(request);
 }
