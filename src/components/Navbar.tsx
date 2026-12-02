@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { MailSearch, Ticket } from "lucide-react";
+import { MailSearch } from "lucide-react";
 
 interface NavbarProps {
   totalAlertsCount: number;
@@ -15,9 +15,11 @@ export function Navbar({ totalAlertsCount, onOpenLookupDrawer }: NavbarProps) {
         {/* Left: Brand + Tracking Hyderabad Pill */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#8b5cf6]/40 bg-[#8b5cf6]/15 text-[#a78bfa] shadow-[0_0_16px_rgba(139,92,246,0.2)]">
-              <Ticket className="h-4 w-4" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="Seat Alerter logo"
+              className="h-8 w-8 rounded-lg object-contain"
+            />
             <span className="text-base font-semibold tracking-tight text-zinc-100 sm:text-lg">
               Seat <span className="text-[#a78bfa]">Alerter</span>
             </span>
