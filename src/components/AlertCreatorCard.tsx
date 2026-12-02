@@ -102,7 +102,19 @@ function matchesTheatreFilter(
   filter: TheatreFilterKey
 ): boolean {
   if (filter === "all") return true;
-  if (filter === "kukatpally") return theatre.locality === "KUKATPALLY";
+  if (filter === "kukatpally") {
+    const text = `${theatre.name} ${theatre.area}`.toLowerCase();
+    return (
+      text.includes("kukatpally") ||
+      text.includes("y junction") ||
+      text.includes("miyapur") ||
+      text.includes("madinaguda") ||
+      text.includes("balanagar") ||
+      text.includes("erragadda") ||
+      text.includes("chandanagar") ||
+      text.includes("suraram")
+    );
+  }
   if (filter === "multiplex") return theatre.venueType === "MULTIPLEX";
   if (filter === "single") return theatre.venueType === "SINGLE_SCREEN";
   if (filter === "premium") {
@@ -112,7 +124,9 @@ function matchesTheatreFilter(
         upper.includes("ATMOS") ||
         upper.includes("PCX") ||
         upper.includes("4DX") ||
+        upper.includes("PXL") ||
         upper.includes("P[XL]") ||
+        upper.includes("LUXE") ||
         upper.includes("IMAX")
       );
     });

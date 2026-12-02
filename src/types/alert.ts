@@ -23,11 +23,14 @@ export type AlertStatus =
 
 export type TheatreLocality =
   | "ALL"
-  | "KUKATPALLY"
-  | "MOOSAPET"
-  | "MIYAPUR"
-  | "GACHIBOWLI"
-  | "CENTRAL";
+  | "PVR"
+  | "INOX"
+  | "CINEPOLIS"
+  | "MIRAJ"
+  | "MYTHRI"
+  | "ASIAN_SVC"
+  | "MOVIETIME_ROONGTA"
+  | "SINGLE_SCREEN";
 
 export type TheatreVenueType = "ANY" | "MULTIPLEX" | "SINGLE_SCREEN";
 
