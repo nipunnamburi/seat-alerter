@@ -110,7 +110,7 @@ async function handleCronCheck(request: NextRequest) {
 
     if (hasUnresolvedAlerts) {
       const cachedMovies = await prisma.cachedMovie.findMany({
-        select: { districtSlug: true, title: true },
+        select: { districtSlug: true, title: true, language: true },
       });
 
       for (const alert of monitoringAlerts) {

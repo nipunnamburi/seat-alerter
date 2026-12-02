@@ -30,6 +30,31 @@ export function HyderabadWatchlist({
   onRefresh,
   onPrefillMovie,
 }: HyderabadWatchlistProps) {
+  const groupedMovies = React.useMemo(() => {
+    const groups: {
+      key: string;
+      primary: MovieOption;
+      variants: MovieOption[];
+    }[] = [];
+    const byBase = new Map<string, (typeof groups)[number]>();
+
+    for (const movie of movies) {
+      const sepIdx = movie.districtSlug.indexOf("::");
+      const baseKey =
+        sepIdx === -1 ? movie.districtSlug : movie.districtSlug.slice(0, sepIdx);
+      let group = byBase.get(baseKey);
+      if (!group) {
+        group = { key: baseKey, primary: movie, variants: [movie] };
+        byBase.set(baseKey, group);
+        groups.push(group);
+      } else {
+        group.variants.push(movie);
+      }
+    }
+
+    return groups;
+  }, [movies]);
+
   return (
     <section className="mx-auto mt-10 w-full max-w-xl">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -43,7 +68,7 @@ export function HyderabadWatchlist({
             </span>
           </div>
           <p className="mt-0.5 text-xs text-zinc-500">
-            Current &amp; upcoming releases across all languages.
+            Current &amp; upcoming releases — separate alerts available per language.
           </p>
         </div>
 
@@ -80,64 +105,133 @@ export function HyderabadWatchlist({
         </div>
       ) : (
         <div className="divide-y divide-[#27272a] overflow-hidden rounded-2xl border border-[#27272a] bg-[#121215]">
-          {movies.map((movie) => {
-            const isOpen =
-              movie.bookingStatus === "Bookings Open" ||
-              movie.bookingStatus === "Limited Shows";
+          {groupedMovies.map(({ key, primary, variants }) => {
+            if (variants.length === 1) {
+              const movie = primary;
+              const isOpen =
+                movie.bookingStatus === "Bookings Open" ||
+                movie.bookingStatus === "Limited Shows";
+
+              return (
+                <div
+                  key={key}
+                  className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-zinc-900/50 sm:flex-row sm:items-center"
+                >
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                    {movie.posterUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={movie.posterUrl}
+                        alt={movie.title}
+                        className="h-11 w-8 shrink-0 rounded-md border border-white/10 object-cover bg-zinc-900"
+                      />
+                    ) : (
+                      <div
+                        className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-gradient-to-br ${movie.posterGradient}`}
+                      >
+                        <Film className="h-3.5 w-3.5 text-zinc-200" />
+                      </div>
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-sm font-medium text-zinc-100">
+                          {movie.title}
+                        </span>
+                        <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
+                          {movie.language}
+                        </span>
+                        {isOpen && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                            {movie.bookingStatus}
+                          </span>
+                        )}
+                      </div>
+
+                      {movie.activeAlertCount > 0 && (
+                        <div className="mt-1 text-[11px] text-[#c4b5fd] font-mono-num">
+                          {movie.activeAlertCount} tracking
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onPrefillMovie(movie.id)}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#8b5cf6]/35 bg-[#8b5cf6]/10 px-3 py-1.5 text-xs font-medium text-[#c4b5fd] hover:border-[#8b5cf6]/60 hover:bg-[#8b5cf6]/20 transition-colors cursor-pointer"
+                  >
+                    <Bell className="h-3 w-3" />
+                    <span>Set Alert</span>
+                  </button>
+                </div>
+              );
+            }
 
             return (
               <div
-                key={movie.id}
-                className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-zinc-900/50 sm:flex-row sm:items-center"
+                key={key}
+                className="px-4 py-3.5 transition-colors hover:bg-zinc-900/30"
               >
-                <div className="flex items-start gap-3 min-w-0 flex-1">
-                  {movie.posterUrl ? (
+                <div className="flex items-start gap-3">
+                  {primary.posterUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={movie.posterUrl}
-                      alt={movie.title}
+                      src={primary.posterUrl}
+                      alt={primary.title}
                       className="h-11 w-8 shrink-0 rounded-md border border-white/10 object-cover bg-zinc-900"
                     />
                   ) : (
                     <div
-                      className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-gradient-to-br ${movie.posterGradient}`}
+                      className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-gradient-to-br ${primary.posterGradient}`}
                     >
                       <Film className="h-3.5 w-3.5 text-zinc-200" />
                     </div>
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="truncate text-sm font-medium text-zinc-100">
-                        {movie.title}
+                        {primary.title}
                       </span>
-                      <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
-                        {movie.language}
+                      <span className="text-[10px] font-medium text-zinc-500">
+                        {variants.length} languages
                       </span>
-                      {isOpen && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                          {movie.bookingStatus}
-                        </span>
-                      )}
                     </div>
 
-                    {movie.activeAlertCount > 0 && (
-                      <div className="mt-1 text-[11px] text-[#c4b5fd] font-mono-num">
-                        {movie.activeAlertCount} tracking
-                      </div>
-                    )}
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {variants.map((variant) => {
+                        const isOpen =
+                          variant.bookingStatus === "Bookings Open" ||
+                          variant.bookingStatus === "Limited Shows";
+
+                        return (
+                          <button
+                            key={variant.id}
+                            type="button"
+                            onClick={() => onPrefillMovie(variant.id)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#27272a] bg-[#09090b] px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:border-[#8b5cf6]/60 hover:bg-[#8b5cf6]/15 hover:text-[#c4b5fd] transition-colors cursor-pointer"
+                          >
+                            <Bell className="h-3 w-3 text-[#a78bfa]" />
+                            <span>{variant.language}</span>
+                            {isOpen && (
+                              <span
+                                title={variant.bookingStatus}
+                                className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                              />
+                            )}
+                            {variant.activeAlertCount > 0 && (
+                              <span className="font-mono-num text-[10px] text-[#c4b5fd]">
+                                ({variant.activeAlertCount})
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => onPrefillMovie(movie.id)}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#8b5cf6]/35 bg-[#8b5cf6]/10 px-3 py-1.5 text-xs font-medium text-[#c4b5fd] hover:border-[#8b5cf6]/60 hover:bg-[#8b5cf6]/20 transition-colors cursor-pointer"
-                >
-                  <Bell className="h-3 w-3" />
-                  <span>Set Alert</span>
-                </button>
               </div>
             );
           })}

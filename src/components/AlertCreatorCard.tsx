@@ -208,20 +208,24 @@ export function AlertCreatorCard({
   }, [isAnyTheatreSelected, selectedTheatreIds]);
 
   const filteredMovies = useMemo(() => {
-    const q = movieSearch.trim().toLowerCase();
-    if (!q) return movies;
-    return movies.filter(
-      (m) =>
-        m.title.toLowerCase().includes(q) ||
-        m.language.toLowerCase().includes(q)
-    );
+    const tokens = movieSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) return movies;
+    return movies.filter((m) => {
+      const searchable = `${m.title} ${m.language}`.toLowerCase();
+      return tokens.every((tok) => searchable.includes(tok));
+    });
   }, [movies, movieSearch]);
 
   const trimmedSearch = movieSearch.trim();
   const hasExactMatch = useMemo(() => {
     if (!trimmedSearch) return true;
     const lower = trimmedSearch.toLowerCase();
-    return movies.some((m) => m.title.toLowerCase() === lower);
+    return movies.some(
+      (m) =>
+        m.title.toLowerCase() === lower ||
+        `${m.title} (${m.language})`.toLowerCase() === lower ||
+        `${m.title} ${m.language}`.toLowerCase() === lower
+    );
   }, [movies, trimmedSearch]);
 
   const groupedTheatres = useMemo(() => {
@@ -280,9 +284,19 @@ export function AlertCreatorCard({
       : selectedTheatresList.map((t) => t.id);
     const finalTheatreNames = selectedTheatresList.map((t) => t.name);
 
+    const displayMovieTitle =
+      !selectedMovie.isCustom &&
+      selectedMovie.language &&
+      selectedMovie.language !== "Custom" &&
+      !selectedMovie.title
+        .toLowerCase()
+        .includes(`(${selectedMovie.language.toLowerCase()})`)
+        ? `${selectedMovie.title} (${selectedMovie.language})`
+        : selectedMovie.title;
+
     await onCreateAlert({
       movieId: selectedMovie.id,
-      movieTitle: selectedMovie.title,
+      movieTitle: displayMovieTitle,
       theatreIds: finalTheatreIds,
       theatreNames: finalTheatreNames,
       targetDate: selectedDateISO,
