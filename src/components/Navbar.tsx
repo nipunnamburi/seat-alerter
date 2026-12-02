@@ -10,22 +10,22 @@ interface NavbarProps {
 
 export function Navbar({ totalAlertsCount, onOpenLookupDrawer }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-[#27272a] bg-[#09090b]/85 backdrop-blur-md">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#09090b]/75 backdrop-blur-xl supports-[backdrop-filter]:bg-[#09090b]/60">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Left: Brand + Tracking Hyderabad Pill */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2.5">
             <img
               src="/logo.png"
               alt="Seat Alerter logo"
-              className="h-8 w-8 rounded-lg object-contain"
+              className="h-8 w-8 rounded-xl object-contain ring-1 ring-white/10"
             />
-            <span className="text-base font-semibold tracking-tight text-zinc-100 sm:text-lg">
+            <span className="text-[15px] font-semibold tracking-[-0.02em] text-zinc-50 sm:text-base">
               Seat <span className="text-[#fb7185]">Alerter</span>
             </span>
           </div>
 
-          <div className="hidden items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400 sm:flex">
+          <div className="hidden items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-2.5 py-0.5 text-[11px] font-medium tracking-tight text-emerald-400 sm:flex">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
