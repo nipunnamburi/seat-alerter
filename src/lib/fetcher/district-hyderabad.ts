@@ -87,6 +87,32 @@ function slugifyText(input: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+export function encodeMovieSlugWithLanguage(
+  baseSlug: string,
+  language: string
+): string {
+  const { baseSlug: cleanBase } = splitMovieSlug(baseSlug);
+  const langSlug = slugifyText(language);
+  if (!langSlug || langSlug === "custom") return cleanBase;
+  return `${cleanBase}::${langSlug}`;
+}
+
+export function splitMovieSlug(movieSlug: string): {
+  baseSlug: string;
+  targetLanguage: string | null;
+} {
+  const sepIdx = movieSlug.indexOf("::");
+  if (sepIdx === -1) {
+    return { baseSlug: movieSlug, targetLanguage: null };
+  }
+  const baseSlug = movieSlug.slice(0, sepIdx);
+  const langRaw = movieSlug.slice(sepIdx + 2).trim();
+  return {
+    baseSlug,
+    targetLanguage: langRaw ? normalizeLanguage(langRaw) : null,
+  };
+}
+
 function normalizeLanguage(raw: string | undefined): string {
   const val = (raw || "").trim().toLowerCase();
   if (val === "te" || val.includes("telugu")) return "Telugu";
@@ -99,9 +125,23 @@ function normalizeLanguage(raw: string | undefined): string {
   return raw?.trim() || "Telugu";
 }
 
-function parseDateSafe(raw: string | undefined): Date | null {
-  if (!raw) return null;
-  const parsed = new Date(raw.includes("T") ? raw : `${raw}T00:00:00.000Z`);
+function parseDateSafe(raw: unknown): Date | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    const ms = raw < 1e12 ? raw * 1000 : raw;
+    const parsed = new Date(ms);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^\d{9,13}$/.test(trimmed)) {
+    const num = Number(trimmed);
+    const ms = trimmed.length <= 10 ? num * 1000 : num;
+    const parsed = new Date(ms);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  const parsed = new Date(trimmed.includes("T") ? trimmed : `${trimmed}T00:00:00.000Z`);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
@@ -120,36 +160,65 @@ export function normalizeMovieTitle(title: string): string {
   return title
     .toLowerCase()
     .replace(/\(\d{4}\)/g, " ")
+    .replace(
+      /\((telugu|hindi|english|tamil|malayalam|kannada|japanese)\)/gi,
+      " "
+    )
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
 
-export function findCachedMovieByTitle<T extends { districtSlug: string; title: string }>(
-  movieTitle: string,
-  cachedMovies: T[]
-): T | null {
+function extractLanguageHintFromTitle(title: string): string | null {
+  const match = title.match(
+    /\b(telugu|hindi|english|tamil|malayalam|kannada|japanese)\b/i
+  );
+  return match ? normalizeLanguage(match[1]) : null;
+}
+
+export function findCachedMovieByTitle<
+  T extends { districtSlug: string; title: string; language?: string }
+>(movieTitle: string, cachedMovies: T[]): T | null {
   const target = normalizeMovieTitle(movieTitle);
   if (!target) return null;
 
+  const hintedLang = extractLanguageHintFromTitle(movieTitle);
   const liveDistrictMovies = cachedMovies.filter(
     (m) =>
       !m.districtSlug.startsWith("custom-") &&
       !m.districtSlug.startsWith("tmdb-")
   );
 
+  const pickBestLangMatch = (candidates: T[]): T | null => {
+    if (candidates.length === 0) return null;
+    if (hintedLang) {
+      const langMatch = candidates.find(
+        (m) =>
+          (m.language || splitMovieSlug(m.districtSlug).targetLanguage || "")
+            .toLowerCase() === hintedLang.toLowerCase()
+      );
+      if (langMatch) return langMatch;
+    }
+    const telugu = candidates.find(
+      (m) =>
+        (m.language || splitMovieSlug(m.districtSlug).targetLanguage || "")
+          .toLowerCase() === "telugu"
+    );
+    return telugu ?? candidates[0];
+  };
+
   // 1. Exact normalized title match on live District movies first
-  const exactLive = liveDistrictMovies.find(
+  const exactMatches = liveDistrictMovies.filter(
     (m) => normalizeMovieTitle(m.title) === target
   );
-  if (exactLive) return exactLive;
+  if (exactMatches.length > 0) return pickBestLangMatch(exactMatches);
 
   // 2. Partial match if user typed a slightly shorter/longer title (min 4 chars)
   if (target.length >= 4) {
-    const partialLive = liveDistrictMovies.find((m) => {
+    const partialMatches = liveDistrictMovies.filter((m) => {
       const norm = normalizeMovieTitle(m.title);
       return norm.includes(target) || target.includes(norm);
     });
-    if (partialLive) return partialLive;
+    if (partialMatches.length > 0) return pickBestLangMatch(partialMatches);
   }
 
   return null;
@@ -167,19 +236,117 @@ function buildDistrictHeaders(): Record<string, string> {
   };
 }
 
+interface DiscoveredMovieGroup {
+  canonicalSlug: string;
+  title: string;
+  posterUrl: string | null;
+  releaseDate: Date | null;
+  hasBookNow: boolean;
+  languages: Set<string>;
+  variantLanguages: Set<string>;
+  htmlOpenLanguages: Set<string>;
+  posterGradient: string;
+}
+
+function canonicalizeDistrictMovieSlug(rawSlugOrUrl: string): string {
+  const pathPart = rawSlugOrUrl
+    .replace(/^https?:\/\/[^/]+/i, "")
+    .replace(/\?.*$/, "")
+    .replace(/^\/+movies\//i, "")
+    .replace(/^\/+|\/+$/g, "")
+    .toLowerCase();
+
+  return pathPart.replace(
+    `-movie-tickets-in-${DISTRICT_CITY}-`,
+    "-movie-tickets-"
+  );
+}
+
+function isClassicReReleaseTitle(title: string): boolean {
+  const oldYearMatch = title.match(/\((\d{4})\)\s*$/);
+  if (!oldYearMatch) return false;
+  const yr = Number(oldYearMatch[1]);
+  return yr < new Date().getFullYear() - 1;
+}
+
+function getMovieDedupeKey(canonicalSlug: string): string {
+  const mvMatch = canonicalSlug.match(/(mv\d+)$/i);
+  return mvMatch ? mvMatch[1].toLowerCase() : canonicalSlug;
+}
+
+function upsertMovieGroup(
+  groups: Map<string, DiscoveredMovieGroup>,
+  params: {
+    canonicalSlug: string;
+    title: string;
+    posterUrl: string | null;
+    releaseDate: Date | null;
+    hasBookNow?: boolean;
+    languages: string[];
+    variantLanguages?: string[];
+    htmlOpenLanguages?: string[];
+    gradientIndex: number;
+  }
+): void {
+  const dedupeKey = getMovieDedupeKey(params.canonicalSlug);
+  let group = groups.get(dedupeKey);
+  if (!group) {
+    group = {
+      canonicalSlug: params.canonicalSlug,
+      title: params.title,
+      posterUrl: params.posterUrl,
+      releaseDate: params.releaseDate,
+      hasBookNow: Boolean(params.hasBookNow),
+      languages: new Set<string>(),
+      variantLanguages: new Set<string>(),
+      htmlOpenLanguages: new Set<string>(),
+      posterGradient:
+        POSTER_GRADIENTS[params.gradientIndex % POSTER_GRADIENTS.length],
+    };
+    groups.set(dedupeKey, group);
+  } else {
+    if (!group.posterUrl && params.posterUrl) {
+      group.posterUrl = params.posterUrl;
+    }
+    if (!group.releaseDate && params.releaseDate) {
+      group.releaseDate = params.releaseDate;
+    }
+    if (params.hasBookNow) {
+      group.hasBookNow = true;
+    }
+  }
+
+  for (const lang of params.languages) {
+    if (lang) group.languages.add(normalizeLanguage(lang));
+  }
+  for (const lang of params.variantLanguages ?? []) {
+    if (lang) {
+      const norm = normalizeLanguage(lang);
+      group.variantLanguages.add(norm);
+      group.languages.add(norm);
+    }
+  }
+  for (const lang of params.htmlOpenLanguages ?? []) {
+    if (lang) {
+      const norm = normalizeLanguage(lang);
+      group.htmlOpenLanguages.add(norm);
+      group.languages.add(norm);
+    }
+  }
+}
+
 /**
  * Recursively collects candidate movie objects embedded inside District's Next.js `__NEXT_DATA__` payload.
  */
 function extractMoviesFromJsonTree(
   node: unknown,
-  defaultStatus: MovieBookingStatus,
-  collected: Map<string, DiscoveredDistrictMovie>
+  groups: Map<string, DiscoveredMovieGroup>
 ): void {
   if (!node || typeof node !== "object") return;
 
   if (Array.isArray(node)) {
     for (const item of node) {
-      extractMoviesFromJsonTree(item, defaultStatus, collected);
+      extractMoviesFromJsonTree(item, groups);
     }
     return;
   }
@@ -194,77 +361,101 @@ function extractMoviesFromJsonTree(
           ? record.movieName
           : "";
 
-  const rawSlug =
-    typeof record.slug === "string"
-      ? record.slug
-      : typeof record.contentId === "string"
-        ? record.contentId
-        : typeof record.movieSlug === "string"
-          ? record.movieSlug
-          : "";
+  const rawWebOrSlug =
+    typeof record.web_url === "string" && record.web_url.includes("/movies/")
+      ? record.web_url
+      : typeof record.slug === "string"
+        ? record.slug
+        : typeof record.contentId === "string"
+          ? record.contentId
+          : typeof record.movieSlug === "string"
+            ? record.movieSlug
+            : typeof record.movie_id === "string" && rawTitle
+              ? `${slugifyText(rawTitle)}-movie-tickets-mv${record.movie_id}`
+              : "";
 
-  const looksLikeMovie =
-    rawTitle.length >= 2 &&
-    rawSlug.length >= 2 &&
-    (typeof record.language === "string" ||
-      Array.isArray(record.languages) ||
+  const looksLikeDistrictMovie =
+    rawTitle.trim().length >= 2 &&
+    rawWebOrSlug.length >= 2 &&
+    (Array.isArray(record.languages) ||
+      Array.isArray(record.movie_variants) ||
+      typeof record.language === "string" ||
+      typeof record.primary_language === "string" ||
+      typeof record.image === "string" ||
       typeof record.posterUrl === "string" ||
       typeof record.poster === "string" ||
-      typeof record.releaseDate === "string");
+      record.release_date !== undefined ||
+      record.releaseDate !== undefined);
 
-  if (looksLikeMovie) {
-    const cleanSlug = rawSlug.replace(/^\/+movies\//, "").replace(/^\/+|\/+$/g, "");
-    const rawLang =
-      typeof record.language === "string"
-        ? record.language
-        : Array.isArray(record.languages) && typeof record.languages[0] === "string"
-          ? record.languages[0]
-          : "Telugu";
-    const language = normalizeLanguage(rawLang);
+  if (looksLikeDistrictMovie && !isClassicReReleaseTitle(rawTitle.trim())) {
+    const canonicalSlug = canonicalizeDistrictMovieSlug(rawWebOrSlug);
+    if (canonicalSlug && !canonicalSlug.endsWith("-movies-tickets")) {
+      const languages = new Set<string>();
+      if (Array.isArray(record.languages)) {
+        for (const l of record.languages) {
+          if (typeof l === "string" && l.trim() && l.trim().toLowerCase() !== "all") {
+            languages.add(normalizeLanguage(l));
+          }
+        }
+      }
+      if (typeof record.primary_language === "string" && record.primary_language.trim()) {
+        languages.add(normalizeLanguage(record.primary_language));
+      }
+      if (typeof record.language === "string" && record.language.trim() && record.language.trim().toLowerCase() !== "all") {
+        languages.add(normalizeLanguage(record.language));
+      }
 
-    if (cleanSlug) {
+      const variantLanguages: string[] = [];
+      if (Array.isArray(record.movie_variants)) {
+        for (const variant of record.movie_variants) {
+          if (
+            variant &&
+            typeof variant === "object" &&
+            typeof (variant as Record<string, unknown>).language === "string"
+          ) {
+            variantLanguages.push(
+              normalizeLanguage(
+                (variant as Record<string, unknown>).language as string
+              )
+            );
+          }
+        }
+      }
+
       const posterUrl =
-        typeof record.posterUrl === "string"
-          ? record.posterUrl
-          : typeof record.poster === "string"
-            ? record.poster
-            : typeof record.imageUrl === "string"
-              ? record.imageUrl
-              : null;
+        typeof record.image === "string"
+          ? record.image
+          : typeof record.posterUrl === "string"
+            ? record.posterUrl
+            : typeof record.poster === "string"
+              ? record.poster
+              : typeof record.imageUrl === "string"
+                ? record.imageUrl
+                : null;
 
-      const releaseDate = parseDateSafe(
-        typeof record.releaseDate === "string" ? record.releaseDate : undefined
-      );
+      const releaseDate =
+        parseDateSafe(record.release_date) ?? parseDateSafe(record.releaseDate);
 
       const statusText = String(
         record.bookingStatus || record.status || ""
       ).toUpperCase();
-      const bookingStatus: MovieBookingStatus = statusText.includes("OPEN")
-        ? "BOOKINGS_OPEN"
-        : statusText.includes("SOON")
-          ? "COMING_SOON"
-          : defaultStatus;
 
-      const idx = collected.size;
-      collected.set(cleanSlug, {
-        districtSlug: cleanSlug,
-        districtUrl: `${DISTRICT_BASE_URL}/movies/${cleanSlug}?city=${encodeURIComponent(
-          DISTRICT_CITY
-        )}`,
+      upsertMovieGroup(groups, {
+        canonicalSlug,
         title: rawTitle.trim(),
-        language,
         posterUrl,
         releaseDate,
-        bookingStatus,
-        releaseLabel: formatReleaseShort(releaseDate, language),
-        posterGradient: POSTER_GRADIENTS[idx % POSTER_GRADIENTS.length],
+        hasBookNow: statusText.includes("OPEN"),
+        languages: Array.from(languages),
+        variantLanguages,
+        gradientIndex: groups.size,
       });
     }
   }
 
   for (const val of Object.values(record)) {
     if (val && typeof val === "object") {
-      extractMoviesFromJsonTree(val, defaultStatus, collected);
+      extractMoviesFromJsonTree(val, groups);
     }
   }
 }
@@ -272,52 +463,53 @@ function extractMoviesFromJsonTree(
 /**
  * Mode A: Live Hyderabad Movie Catalog from District (`district.in`) across ALL languages
  * (Telugu, Tamil, Malayalam, Hindi, English, Kannada, and international releases).
+ * Multi-language movies are expanded into separate language-scoped entries so users
+ * can set independent alerts per language.
  */
 export async function fetchDistrictMovies(): Promise<DiscoveredDistrictMovie[]> {
-  const collectedByMvId = new Map<string, DiscoveredDistrictMovie>();
+  const groups = new Map<string, DiscoveredMovieGroup>();
   const endpoints: {
     url: string;
-    defaultStatus: MovieBookingStatus;
     hintLanguage?: string;
   }[] = [
     {
       url: `${DISTRICT_BASE_URL}/movies/?city=${encodeURIComponent(DISTRICT_CITY)}`,
-      defaultStatus: "BOOKINGS_OPEN",
     },
     {
       url: `${DISTRICT_BASE_URL}/movies/telugu-movies-tickets-in-${encodeURIComponent(
         DISTRICT_CITY
       )}`,
-      defaultStatus: "BOOKINGS_OPEN",
       hintLanguage: "Telugu",
     },
     {
       url: `${DISTRICT_BASE_URL}/movies/tamil-movies-tickets-in-${encodeURIComponent(
         DISTRICT_CITY
       )}`,
-      defaultStatus: "BOOKINGS_OPEN",
       hintLanguage: "Tamil",
     },
     {
       url: `${DISTRICT_BASE_URL}/movies/malayalam-movies-tickets-in-${encodeURIComponent(
         DISTRICT_CITY
       )}`,
-      defaultStatus: "BOOKINGS_OPEN",
       hintLanguage: "Malayalam",
     },
     {
       url: `${DISTRICT_BASE_URL}/movies/hindi-movies-tickets-in-${encodeURIComponent(
         DISTRICT_CITY
       )}`,
-      defaultStatus: "BOOKINGS_OPEN",
       hintLanguage: "Hindi",
     },
     {
       url: `${DISTRICT_BASE_URL}/movies/english-movies-tickets-in-${encodeURIComponent(
         DISTRICT_CITY
       )}`,
-      defaultStatus: "BOOKINGS_OPEN",
       hintLanguage: "English",
+    },
+    {
+      url: `${DISTRICT_BASE_URL}/movies/kannada-movies-tickets-in-${encodeURIComponent(
+        DISTRICT_CITY
+      )}`,
+      hintLanguage: "Kannada",
     },
   ];
 
@@ -336,25 +528,24 @@ export async function fetchDistrictMovies(): Promise<DiscoveredDistrictMovie[]> 
 
         const $ = cheerio.load(html);
 
-        // 1. Parse Next.js __NEXT_DATA__ SSR payload if present
+        // 1. Parse Next.js __NEXT_DATA__ SSR payload (has release_date, all languages[], movie_variants[])
         const nextDataRaw = $("#__NEXT_DATA__").html();
         if (nextDataRaw) {
           try {
             const parsedJson = JSON.parse(nextDataRaw) as unknown;
-            extractMoviesFromJsonTree(parsedJson, ep.defaultStatus, collectedByMvId);
+            extractMoviesFromJsonTree(parsedJson, groups);
           } catch {
             // Ignore invalid __NEXT_DATA__ JSON
           }
         }
 
-        // 2. Parse HTML movie cards (ignore plain text footer SEO links without card headings/posters)
+        // 2. Parse HTML movie cards (captures Book Now status & any cards without __NEXT_DATA__)
         $("a[href*='/movies/']").each((idx, el) => {
           const href = $(el).attr("href") || "";
           const slugMatch = href.match(/\/movies\/([a-z0-9-]+)(?:\?|$)/i);
           if (!slugMatch) return;
 
           const rawSlug = slugMatch[1].toLowerCase();
-          // Skip other cities' links on main page
           if (
             rawSlug.includes("-in-") &&
             !rawSlug.includes(`-in-${DISTRICT_CITY}-`)
@@ -372,90 +563,53 @@ export async function fetchDistrictMovies(): Promise<DiscoveredDistrictMovie[]> 
             $(el).find("img").first().attr("alt")?.trim() ||
             "";
           if (!title || title.length < 2) return;
+          if (isClassicReReleaseTitle(title)) return;
 
-          // Skip classic re-releases with old year tags like "Desamuduru (2007)" or "Awaara (2010)"
-          const oldYearMatch = title.match(/\((\d{4})\)\s*$/);
-          if (oldYearMatch) {
-            const yr = Number(oldYearMatch[1]);
-            if (yr < new Date().getFullYear() - 1) return;
-          }
-
-          // Canonicalize slug across main page (-movie-tickets-mv123) and city-language pages (-movie-tickets-in-hyderabad-mv123)
-          const canonicalSlug = rawSlug.replace(
-            `-movie-tickets-in-${DISTRICT_CITY}-`,
-            "-movie-tickets-"
-          );
-          const mvMatch = canonicalSlug.match(/(mv\d+)$/i);
-          const dedupeKey = mvMatch ? mvMatch[1].toLowerCase() : canonicalSlug;
-
+          const canonicalSlug = canonicalizeDistrictMovieSlug(rawSlug);
           const metaSpans = $(el)
             .find("span, p")
             .map((__, c) => $(c).text().trim())
             .get();
           const metaJoined = metaSpans.join(" | ");
 
-          let language = ep.hintLanguage || "Telugu";
+          let cardLanguage: string | null = null;
           const langPipeMatch = metaJoined.match(
-            /\|\s*([A-Za-z]+)(?:\s+and\s+\d+\s+more)?/i
+            /\|\s*([A-Za-z]+)(?:\s+(?:and|\+)\s+\d+\s+more)?/i
           );
           if (langPipeMatch) {
             const candidate = langPipeMatch[1];
             if (
-              !/^(action|drama|comedy|thriller|romance|adventure|horror|sci-fi|fantasy|crime|animation)$/i.test(
+              /^(telugu|hindi|english|tamil|malayalam|kannada|japanese)$/i.test(
                 candidate
               )
             ) {
-              language = normalizeLanguage(candidate);
+              cardLanguage = normalizeLanguage(candidate);
             }
-          } else if (/\bTelugu\b/i.test(metaJoined)) {
-            language = "Telugu";
-          } else if (/\bTamil\b/i.test(metaJoined)) {
-            language = "Tamil";
-          } else if (/\bMalayalam\b/i.test(metaJoined)) {
-            language = "Malayalam";
-          } else if (/\bHindi\b/i.test(metaJoined)) {
-            language = "Hindi";
-          } else if (/\bEnglish\b/i.test(metaJoined)) {
-            language = "English";
-          } else if (/\bKannada\b/i.test(metaJoined)) {
-            language = "Kannada";
+          }
+          if (!cardLanguage) {
+            if (/\bTelugu\b/i.test(metaJoined)) cardLanguage = "Telugu";
+            else if (/\bTamil\b/i.test(metaJoined)) cardLanguage = "Tamil";
+            else if (/\bMalayalam\b/i.test(metaJoined)) cardLanguage = "Malayalam";
+            else if (/\bHindi\b/i.test(metaJoined)) cardLanguage = "Hindi";
+            else if (/\bEnglish\b/i.test(metaJoined)) cardLanguage = "English";
+            else if (/\bKannada\b/i.test(metaJoined)) cardLanguage = "Kannada";
+            else if (ep.hintLanguage) cardLanguage = ep.hintLanguage;
           }
 
           const hasBookNow = /\bbook now\b/i.test(metaJoined);
-          const bookingStatus: MovieBookingStatus = hasBookNow
-            ? "BOOKINGS_OPEN"
-            : "COMING_SOON";
-
           const posterUrl = $(el).find("img").first().attr("src") || null;
-          const existing = collectedByMvId.get(dedupeKey);
 
-          if (!existing) {
-            collectedByMvId.set(dedupeKey, {
-              districtSlug: canonicalSlug,
-              districtUrl: `${DISTRICT_BASE_URL}/movies/${canonicalSlug}?city=${encodeURIComponent(
-                DISTRICT_CITY
-              )}`,
-              title,
-              language,
-              posterUrl,
-              releaseDate: null,
-              bookingStatus,
-              releaseLabel:
-                bookingStatus === "BOOKINGS_OPEN"
-                  ? `Now Showing • ${language}`
-                  : language,
-              posterGradient: POSTER_GRADIENTS[idx % POSTER_GRADIENTS.length],
-            });
-          } else {
-            // Upgrade poster or BOOKINGS_OPEN status if seen on another language page
-            if (!existing.posterUrl && posterUrl) {
-              existing.posterUrl = posterUrl;
-            }
-            if (bookingStatus === "BOOKINGS_OPEN") {
-              existing.bookingStatus = "BOOKINGS_OPEN";
-              existing.releaseLabel = `Now Showing • ${existing.language}`;
-            }
-          }
+          upsertMovieGroup(groups, {
+            canonicalSlug,
+            title,
+            posterUrl,
+            releaseDate: null,
+            hasBookNow,
+            languages: cardLanguage ? [cardLanguage] : [],
+            htmlOpenLanguages:
+              hasBookNow && cardLanguage ? [cardLanguage] : [],
+            gradientIndex: idx,
+          });
         });
       } catch {
         // Network error or timeout on endpoint
@@ -463,7 +617,63 @@ export async function fetchDistrictMovies(): Promise<DiscoveredDistrictMovie[]> 
     })
   );
 
-  return Array.from(collectedByMvId.values());
+  const staleCutoffMs = getStaleCutoffDate(new Date()).getTime();
+  const expanded: DiscoveredDistrictMovie[] = [];
+
+  for (const group of groups.values()) {
+    // Skip stale catalog entries unless bookings are currently open
+    if (
+      !group.hasBookNow &&
+      group.releaseDate &&
+      group.releaseDate.getTime() < staleCutoffMs
+    ) {
+      continue;
+    }
+
+    const languages =
+      group.languages.size > 0 ? Array.from(group.languages) : ["Telugu"];
+
+    const openLanguages = new Set<string>();
+    if (group.hasBookNow) {
+      if (group.variantLanguages.size > 0) {
+        for (const lang of group.variantLanguages) openLanguages.add(lang);
+      } else if (group.htmlOpenLanguages.size > 0) {
+        for (const lang of group.htmlOpenLanguages) openLanguages.add(lang);
+      } else if (languages.length === 1) {
+        openLanguages.add(languages[0]);
+      } else {
+        for (const lang of languages) openLanguages.add(lang);
+      }
+    }
+
+    for (const language of languages) {
+      const bookingStatus: MovieBookingStatus =
+        group.hasBookNow && openLanguages.has(language)
+          ? "BOOKINGS_OPEN"
+          : "COMING_SOON";
+      const districtSlug = encodeMovieSlugWithLanguage(
+        group.canonicalSlug,
+        language
+      );
+
+      expanded.push({
+        districtSlug,
+        districtUrl: buildDistrictMovieUrl(districtSlug),
+        title: group.title,
+        language,
+        posterUrl: group.posterUrl,
+        releaseDate: group.releaseDate,
+        bookingStatus,
+        releaseLabel:
+          bookingStatus === "BOOKINGS_OPEN"
+            ? `Now Showing • ${language}`
+            : formatReleaseShort(group.releaseDate, language),
+        posterGradient: group.posterGradient,
+      });
+    }
+  }
+
+  return expanded;
 }
 
 /**
@@ -633,28 +843,91 @@ function matchKukatpallyTheatre(rawCinemaName: string): TheatreOption | null {
   return bestMatch;
 }
 
+interface DistrictLanguageBucket {
+  title: string;
+  key: string;
+  isEnabled?: boolean;
+  isSelected?: boolean;
+}
+
+function findDistrictLanguageBuckets(node: unknown): DistrictLanguageBucket[] {
+  const result: DistrictLanguageBucket[] = [];
+  const stack: unknown[] = [node];
+
+  while (stack.length > 0) {
+    const curr = stack.pop();
+    if (!curr || typeof curr !== "object") continue;
+    if (Array.isArray(curr)) {
+      for (const item of curr) stack.push(item);
+      continue;
+    }
+
+    const rec = curr as Record<string, unknown>;
+    if (
+      (rec.bucketKey === "language" || rec.bucketName === "Language") &&
+      Array.isArray(rec.buckets)
+    ) {
+      for (const b of rec.buckets) {
+        if (
+          b &&
+          typeof b === "object" &&
+          typeof (b as Record<string, unknown>).title === "string" &&
+          typeof (b as Record<string, unknown>).key === "string"
+        ) {
+          const bRec = b as Record<string, unknown>;
+          result.push({
+            title: String(bRec.title),
+            key: String(bRec.key),
+            isEnabled:
+              typeof bRec.isEnabled === "boolean" ? bRec.isEnabled : true,
+            isSelected:
+              typeof bRec.isSelected === "boolean" ? bRec.isSelected : false,
+          });
+        }
+      }
+      if (result.length > 0) return result;
+    }
+
+    for (const val of Object.values(rec)) {
+      if (val && typeof val === "object") stack.push(val);
+    }
+  }
+
+  return result;
+}
+
 function extractShowtimesFromJsonTree(
   node: unknown,
   districtUrl: string,
-  venuesMap: Map<string, DistrictShowtimeVenue>
+  venuesMap: Map<string, DistrictShowtimeVenue>,
+  filters?: { targetDate?: string; targetLanguage?: string | null }
 ): void {
   if (!node || typeof node !== "object") return;
   if (Array.isArray(node)) {
     for (const item of node) {
-      extractShowtimesFromJsonTree(item, districtUrl, venuesMap);
+      extractShowtimesFromJsonTree(item, districtUrl, venuesMap, filters);
     }
     return;
   }
 
   const record = node as Record<string, unknown>;
+  const cinemaInfo =
+    record.cinemaInfo && typeof record.cinemaInfo === "object"
+      ? (record.cinemaInfo as Record<string, unknown>)
+      : null;
+
   const rawCinemaName =
-    typeof record.cinemaName === "string"
-      ? record.cinemaName
-      : typeof record.venueName === "string"
-        ? record.venueName
-        : typeof record.theatreName === "string"
-          ? record.theatreName
-          : "";
+    typeof cinemaInfo?.name === "string"
+      ? cinemaInfo.name
+      : typeof cinemaInfo?.label === "string"
+        ? cinemaInfo.label
+        : typeof record.cinemaName === "string"
+          ? record.cinemaName
+          : typeof record.venueName === "string"
+            ? record.venueName
+            : typeof record.theatreName === "string"
+              ? record.theatreName
+              : "";
 
   const showsArray = Array.isArray(record.shows)
     ? record.shows
@@ -673,25 +946,60 @@ function extractShowtimesFromJsonTree(
     for (const s of showsArray) {
       if (!s || typeof s !== "object") continue;
       const showRec = s as Record<string, unknown>;
+
+      if (
+        filters?.targetDate &&
+        typeof showRec.showDate === "string" &&
+        showRec.showDate !== filters.targetDate
+      ) {
+        continue;
+      }
+
+      if (filters?.targetLanguage) {
+        const sessionLang =
+          typeof showRec.lang === "string"
+            ? showRec.lang
+            : typeof showRec.language === "string"
+              ? showRec.language
+              : null;
+        if (
+          sessionLang &&
+          normalizeLanguage(sessionLang).toLowerCase() !==
+            filters.targetLanguage.toLowerCase()
+        ) {
+          continue;
+        }
+      }
+
       const rawTime = String(
-        showRec.time || showRec.showTime || showRec.startTime || ""
+        showRec.showTimeText ||
+          showRec.time ||
+          showRec.showTime ||
+          showRec.startTime ||
+          ""
       ).trim();
       const timeMatch = rawTime.match(/\d{1,2}:\d{2}\s*(AM|PM)?/i)?.[0];
       if (!timeMatch) continue;
 
       const format =
-        typeof showRec.format === "string"
-          ? showRec.format
-          : typeof showRec.screenFormat === "string"
-            ? showRec.screenFormat
-            : matched?.formatTags[0];
+        typeof showRec.scrnFmt === "string"
+          ? showRec.scrnFmt
+          : typeof showRec.premiumLabel === "string"
+            ? showRec.premiumLabel
+            : typeof showRec.format === "string"
+              ? showRec.format
+              : typeof showRec.screenFormat === "string"
+                ? showRec.screenFormat
+                : matched?.formatTags[0];
 
       const availableSeats =
-        typeof showRec.availableSeats === "number"
-          ? showRec.availableSeats
-          : typeof showRec.seatsAvailable === "number"
-            ? showRec.seatsAvailable
-            : undefined;
+        typeof showRec.avail === "number"
+          ? showRec.avail
+          : typeof showRec.availableSeats === "number"
+            ? showRec.availableSeats
+            : typeof showRec.seatsAvailable === "number"
+              ? showRec.seatsAvailable
+              : undefined;
 
       parsedShowtimes.push({
         time: timeMatch.toUpperCase(),
@@ -712,7 +1020,7 @@ function extractShowtimesFromJsonTree(
 
   for (const val of Object.values(record)) {
     if (val && typeof val === "object") {
-      extractShowtimesFromJsonTree(val, districtUrl, venuesMap);
+      extractShowtimesFromJsonTree(val, districtUrl, venuesMap, filters);
     }
   }
 }
@@ -792,15 +1100,35 @@ function buildSimulatedDistrictVenues(
 
 export function buildDistrictMovieUrl(
   movieSlug: string,
-  targetDate?: string
+  targetDate?: string,
+  frmtid?: string
 ): string {
-  if (movieSlug.startsWith("tmdb-") || movieSlug.startsWith("custom-")) {
+  const { baseSlug } = splitMovieSlug(movieSlug);
+  if (baseSlug.startsWith("tmdb-") || baseSlug.startsWith("custom-")) {
     return DISTRICT_HYDERABAD_HOME_URL;
   }
-  const base = `${DISTRICT_BASE_URL}/movies/${encodeURIComponent(
-    movieSlug
-  )}-movie-tickets-in-${encodeURIComponent(DISTRICT_CITY)}`;
-  return targetDate ? `${base}?date=${encodeURIComponent(targetDate)}` : base;
+
+  let pathSlug = baseSlug;
+  if (pathSlug.includes(`-movie-tickets-in-${DISTRICT_CITY}`)) {
+    // Already city-qualified
+  } else if (pathSlug.includes("-movie-tickets-")) {
+    pathSlug = pathSlug.replace(
+      "-movie-tickets-",
+      `-movie-tickets-in-${DISTRICT_CITY}-`
+    );
+  } else {
+    pathSlug = `${pathSlug}-movie-tickets-in-${DISTRICT_CITY}`;
+  }
+
+  // District movie URLs require uppercase MV prefix (lowercase -mv123 returns 404)
+  pathSlug = pathSlug.replace(/-mv(\d+)$/i, "-MV$1");
+
+  const params = new URLSearchParams();
+  if (targetDate) params.set("fromdate", targetDate);
+  if (frmtid) params.set("frmtid", frmtid);
+  const qs = params.toString();
+  const base = `${DISTRICT_BASE_URL}/movies/${encodeURIComponent(pathSlug)}`;
+  return qs ? `${base}?${qs}` : base;
 }
 
 function computeSha256(data: unknown): string {
@@ -812,7 +1140,8 @@ function computeSha256(data: unknown): string {
 
 /**
  * Mode B: Showtime & Theatre Availability Checker exclusively on District (`district.in`).
- * Supports optional Apify fallback (`APIFY_TOKEN`) and caches normalized hashes in Redis (`district_hash:{movieSlug}:{targetDate}`).
+ * Supports language-scoped polling (`slug::language` via `?frmtid=...&fromdate=...`),
+ * optional Apify fallback (`APIFY_TOKEN`), and Redis hash caching (`district_hash:{movieSlug}:{targetDate}`).
  */
 export async function fetchDistrictShowtimes(
   movieSlug: string,
@@ -822,6 +1151,7 @@ export async function fetchDistrictShowtimes(
   const simulateEnabled =
     options?.forceSimulate || process.env.SIMULATE_OPEN === "true";
 
+  const { baseSlug, targetLanguage } = splitMovieSlug(movieSlug);
   const districtUrl = buildDistrictMovieUrl(movieSlug, targetDate);
   let venues: DistrictShowtimeVenue[] = [];
   let source: DistrictShowtimePollResult["source"] = "NONE";
@@ -834,18 +1164,16 @@ export async function fetchDistrictShowtimes(
     );
     source = "SIMULATED";
   } else {
-    const candidateUrls = [
-      `${DISTRICT_BASE_URL}/movies/${encodeURIComponent(
-        movieSlug
-      )}-movie-tickets-in-${encodeURIComponent(DISTRICT_CITY)}?date=${encodeURIComponent(
-        targetDate
-      )}`,
-      `${DISTRICT_BASE_URL}/movies/${encodeURIComponent(
-        movieSlug
-      )}?city=${encodeURIComponent(DISTRICT_CITY)}&date=${encodeURIComponent(
-        targetDate
-      )}`,
-    ];
+    const cityQualifiedUrl = buildDistrictMovieUrl(baseSlug, targetDate);
+    const directSlugUrl = `${DISTRICT_BASE_URL}/movies/${encodeURIComponent(
+      baseSlug
+    )}?city=${encodeURIComponent(DISTRICT_CITY)}&fromdate=${encodeURIComponent(
+      targetDate
+    )}`;
+    const candidateUrls =
+      cityQualifiedUrl === directSlugUrl
+        ? [cityQualifiedUrl]
+        : [cityQualifiedUrl, directSlugUrl];
 
     const venuesMap = new Map<string, DistrictShowtimeVenue>();
 
@@ -861,53 +1189,115 @@ export async function fetchDistrictShowtimes(
         const html = await res.text();
         if (!html || html.length < 100) continue;
 
-        const $ = cheerio.load(html);
+        let activeUrl = url;
+        let $ = cheerio.load(html);
+        let parsedNextData: unknown = null;
 
         const nextDataRaw = $("#__NEXT_DATA__").html();
         if (nextDataRaw) {
           try {
-            const parsed = JSON.parse(nextDataRaw) as unknown;
-            extractShowtimesFromJsonTree(parsed, url, venuesMap);
+            parsedNextData = JSON.parse(nextDataRaw) as unknown;
           } catch {
-            // Ignore malformed SSR JSON
+            parsedNextData = null;
           }
         }
 
-        // DOM fallback for cinema blocks
-        $("[data-cinema-name], .cinema-row, .theatre-card").each((_, el) => {
-          const rawCinemaName =
-            $(el).attr("data-cinema-name") ||
-            $(el).find("h3, h4, .cinema-name").first().text().trim();
-          if (!rawCinemaName) return;
+        // If the alert is scoped to a specific language, check District's language filter buckets
+        if (parsedNextData && targetLanguage) {
+          const langBuckets = findDistrictLanguageBuckets(parsedNextData);
+          if (langBuckets.length > 0) {
+            const matchedBucket = langBuckets.find(
+              (b) =>
+                b.isEnabled !== false &&
+                normalizeLanguage(b.title).toLowerCase() ===
+                  targetLanguage.toLowerCase()
+            );
 
-          const matched = matchKukatpallyTheatre(rawCinemaName);
-          const theatreId = matched?.id || slugifyText(rawCinemaName);
-          const theatreName = matched?.name || rawCinemaName;
+            if (!matchedBucket) {
+              // Other languages are open, but the user's requested language has NOT opened yet
+              break;
+            }
 
-          const times: ShowtimeBadge[] = [];
-          $(el)
-            .find("button, a, [data-showtime]")
-            .each((__, timeEl) => {
-              const text = $(timeEl).text().replace(/\s+/g, " ").trim();
-              const match = text.match(/\d{1,2}:\d{2}\s*(AM|PM)/i)?.[0];
-              if (match) {
-                times.push({
-                  time: match.toUpperCase(),
-                  format:
-                    $(timeEl).attr("data-format") || matched?.formatTags[0],
-                });
+            if (!matchedBucket.isSelected && matchedBucket.key) {
+              const langUrl = buildDistrictMovieUrl(
+                baseSlug,
+                targetDate,
+                matchedBucket.key
+              );
+              const langRes = await fetch(langUrl, {
+                headers: buildDistrictHeaders(),
+                signal: AbortSignal.timeout(8000),
+                cache: "no-store",
+              });
+              if (langRes.ok) {
+                const langHtml = await langRes.text();
+                if (langHtml && langHtml.length >= 100) {
+                  activeUrl = langUrl;
+                  $ = cheerio.load(langHtml);
+                  const langNextRaw = $("#__NEXT_DATA__").html();
+                  if (langNextRaw) {
+                    try {
+                      parsedNextData = JSON.parse(langNextRaw) as unknown;
+                    } catch {
+                      parsedNextData = null;
+                    }
+                  }
+                }
               }
-            });
-
-          if (times.length > 0) {
-            venuesMap.set(theatreId, {
-              theatreId,
-              theatreName,
-              showtimes: times,
-              districtUrl: url,
-            });
+            } else if (matchedBucket.key) {
+              activeUrl = buildDistrictMovieUrl(
+                baseSlug,
+                targetDate,
+                matchedBucket.key
+              );
+            }
           }
-        });
+        }
+
+        if (parsedNextData) {
+          extractShowtimesFromJsonTree(parsedNextData, activeUrl, venuesMap, {
+            targetDate,
+            targetLanguage,
+          });
+        }
+
+        // DOM fallback for cinema blocks (used only if SSR JSON yielded no venues)
+        if (venuesMap.size === 0) {
+          $("[data-cinema-name], .cinema-row, .theatre-card").each((_, el) => {
+            const rawCinemaName =
+              $(el).attr("data-cinema-name") ||
+              $(el).find("h3, h4, .cinema-name").first().text().trim();
+            if (!rawCinemaName) return;
+
+            const matched = matchKukatpallyTheatre(rawCinemaName);
+            const theatreId = matched?.id || slugifyText(rawCinemaName);
+            const theatreName = matched?.name || rawCinemaName;
+
+            const times: ShowtimeBadge[] = [];
+            $(el)
+              .find("button, a, [data-showtime]")
+              .each((__, timeEl) => {
+                const text = $(timeEl).text().replace(/\s+/g, " ").trim();
+                const match = text.match(/\d{1,2}:\d{2}\s*(AM|PM)/i)?.[0];
+                if (match) {
+                  times.push({
+                    time: match.toUpperCase(),
+                    format:
+                      $(timeEl).attr("data-format") || matched?.formatTags[0],
+                  });
+                }
+              });
+
+            if (times.length > 0) {
+              venuesMap.set(theatreId, {
+                theatreId,
+                theatreName,
+                showtimes: times,
+                districtUrl: activeUrl,
+              });
+            }
+          });
+        }
 
         if (venuesMap.size > 0) {
           venues = Array.from(venuesMap.values());
@@ -922,7 +1312,7 @@ export async function fetchDistrictShowtimes(
     // Optional Apify District Adapter if direct fetch failed/blocked
     if (venues.length === 0 && process.env.APIFY_TOKEN?.trim()) {
       const apifyVenues = await fetchDistrictShowtimesViaApify(
-        movieSlug,
+        baseSlug,
         targetDate,
         districtUrl
       );
@@ -974,14 +1364,55 @@ export function findMatchingVenueForAlert(
   return venues.find((v) => alertTheatreIds.includes(v.theatreId)) ?? null;
 }
 
-async function purgeStaleCachedMovies(now: Date): Promise<number> {
+const MISSING_GRACE_MS = 24 * 60 * 60 * 1000;
+
+async function purgeStaleCachedMovies(
+  now: Date,
+  options?: {
+    source: MovieDataSource;
+    discoveredSlugs: string[];
+  }
+): Promise<number> {
   const cutoff = getStaleCutoffDate(now);
-  const deletedStale = await prisma.cachedMovie.deleteMany({
-    where: {
+  const missingGraceCutoff = new Date(now.getTime() - MISSING_GRACE_MS);
+
+  const orConditions: Record<string, unknown>[] = [
+    {
       AND: [
         { releaseDate: { lt: cutoff } },
         { bookingStatus: { not: "BOOKINGS_OPEN" } },
       ],
+    },
+  ];
+
+  if (
+    options?.source === "DISTRICT_LIVE" &&
+    options.discoveredSlugs.length >= 10
+  ) {
+    // 1. Remove legacy un-suffixed entries replaced by ::language entries
+    orConditions.push({
+      AND: [
+        { districtSlug: { notIn: options.discoveredSlugs } },
+        { NOT: { districtSlug: { contains: "::" } } },
+      ],
+    });
+    // 2. Remove movies whose theatrical run ended (not seen on District for > 24h or past release window)
+    orConditions.push({
+      AND: [
+        { districtSlug: { notIn: options.discoveredSlugs } },
+        {
+          OR: [
+            { lastUpdatedAt: { lt: missingGraceCutoff } },
+            { releaseDate: { lt: cutoff } },
+          ],
+        },
+      ],
+    });
+  }
+
+  const deletedStale = await prisma.cachedMovie.deleteMany({
+    where: {
+      OR: orConditions as never,
     },
   });
   return deletedStale.count;
@@ -1051,7 +1482,10 @@ export async function syncDistrictMovies(options?: {
     `[syncDistrictMovies] city=${DISTRICT_CITY} source=${source} discovered=${discovered.length}`
   );
 
-  const purgedCount = await purgeStaleCachedMovies(now);
+  const purgedCount = await purgeStaleCachedMovies(now, {
+    source,
+    discoveredSlugs: discovered.map((item) => item.districtSlug),
+  });
 
   const demandGroups = await prisma.alert.groupBy({
     by: ["movieId"],
@@ -1063,37 +1497,68 @@ export async function syncDistrictMovies(options?: {
     demandByMovie.set(row.movieId, row._count._all);
   }
 
-  for (const item of discovered) {
-    const existing = await prisma.cachedMovie.findUnique({
-      where: { districtSlug: item.districtSlug },
-    });
+  const existingRows = await prisma.cachedMovie.findMany();
+  const existingBySlug = new Map(
+    existingRows.map((row) => [row.districtSlug, row])
+  );
 
+  const toCreate: {
+    districtSlug: string;
+    districtUrl: string;
+    title: string;
+    language: string;
+    posterUrl: string | null;
+    releaseDate: Date | null;
+    bookingStatus: MovieBookingStatus;
+    firstSeenAt: Date;
+    isNewArrival: boolean;
+    activeAlertCount: number;
+    releaseLabel: string;
+    posterGradient: string;
+  }[] = [];
+
+  const toUpdate: {
+    districtSlug: string;
+    data: {
+      districtUrl: string;
+      title: string;
+      language: string;
+      posterUrl: string | null;
+      releaseDate: Date | null;
+      bookingStatus: MovieBookingStatus;
+      isNewArrival: boolean;
+      activeAlertCount: number;
+      releaseLabel: string;
+      lastUpdatedAt?: Date;
+    };
+  }[] = [];
+
+  for (const item of discovered) {
+    const existing = existingBySlug.get(item.districtSlug);
     const activeAlertCount = demandByMovie.get(item.districtSlug) ?? 0;
 
     if (!existing) {
-      await prisma.cachedMovie.create({
-        data: {
-          districtSlug: item.districtSlug,
-          districtUrl: item.districtUrl,
-          title: item.title,
-          language: item.language,
-          posterUrl: item.posterUrl,
-          releaseDate: item.releaseDate,
-          bookingStatus: item.bookingStatus,
-          firstSeenAt: now,
-          isNewArrival: true,
-          activeAlertCount,
-          releaseLabel: item.releaseLabel,
-          posterGradient: item.posterGradient,
-        },
+      toCreate.push({
+        districtSlug: item.districtSlug,
+        districtUrl: item.districtUrl,
+        title: item.title,
+        language: item.language,
+        posterUrl: item.posterUrl,
+        releaseDate: item.releaseDate,
+        bookingStatus: item.bookingStatus,
+        firstSeenAt: now,
+        isNewArrival: true,
+        activeAlertCount,
+        releaseLabel: item.releaseLabel,
+        posterGradient: item.posterGradient,
       });
     } else {
       const transitionedToOpen =
         existing.bookingStatus === "COMING_SOON" &&
         item.bookingStatus === "BOOKINGS_OPEN";
 
-      await prisma.cachedMovie.update({
-        where: { districtSlug: item.districtSlug },
+      toUpdate.push({
+        districtSlug: item.districtSlug,
         data: {
           districtUrl: item.districtUrl,
           title: item.title,
@@ -1108,6 +1573,26 @@ export async function syncDistrictMovies(options?: {
         },
       });
     }
+  }
+
+  if (toCreate.length > 0) {
+    await prisma.cachedMovie.createMany({
+      data: toCreate,
+      skipDuplicates: true,
+    });
+  }
+
+  const BATCH_SIZE = 10;
+  for (let i = 0; i < toUpdate.length; i += BATCH_SIZE) {
+    const batch = toUpdate.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      batch.map((entry) =>
+        prisma.cachedMovie.update({
+          where: { districtSlug: entry.districtSlug },
+          data: entry.data,
+        })
+      )
+    );
   }
 
   const allCached = await prisma.cachedMovie.findMany();

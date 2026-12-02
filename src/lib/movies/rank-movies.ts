@@ -44,16 +44,18 @@ export function mapBookingStatusToDisplay(
 }
 
 function getTier(movie: CachedMovie, now: Date): number {
-  if (isWithin48Hours(movie.firstSeenAt, now)) return 1;
-  if (movie.bookingStatus === "BOOKINGS_OPEN") return 2;
+  if (movie.bookingStatus === "BOOKINGS_OPEN") {
+    return isWithin48Hours(movie.firstSeenAt, now) ? 1 : 2;
+  }
+  if (isWithin48Hours(movie.firstSeenAt, now)) return 2;
   if (movie.bookingStatus === "COMING_SOON") return 3;
   return 4;
 }
 
 /**
  * Deterministic freshness + regional relevance ranking:
- * 1. Newly Discovered (firstSeenAt < 48h): Telugu/Pan-India boost, then firstSeenAt DESC
- * 2. Bookings Open (BOOKINGS_OPEN): Telugu/Pan-India boost, then lastUpdatedAt DESC
+ * 1. Newly Open (BOOKINGS_OPEN & firstSeenAt < 48h): Telugu/Pan-India boost, then firstSeenAt DESC
+ * 2. Bookings Open / Newly Discovered: BOOKINGS_OPEN first, Telugu/Pan-India boost, then lastUpdatedAt/firstSeenAt DESC
  * 3. Upcoming (COMING_SOON): Telugu/Pan-India boost, nearest releaseDate ASC, then activeAlertCount DESC
  * 4. Remaining (LIMITED_SHOWS): language priority, activeAlertCount DESC, lastUpdatedAt DESC
  */
@@ -61,12 +63,31 @@ export function rankAndSerializeMovies(
   movies: CachedMovie[],
   now = new Date()
 ): MovieOption[] {
-  const relevant = movies.filter((m) => isRelevantRelease(m, now));
+  const suffixedBases = new Set(
+    movies
+      .filter((m) => m.districtSlug.includes("::"))
+      .map((m) => m.districtSlug.split("::")[0])
+  );
+
+  const relevant = movies.filter((m) => {
+    if (
+      !m.districtSlug.includes("::") &&
+      suffixedBases.has(m.districtSlug)
+    ) {
+      return false;
+    }
+    return isRelevantRelease(m, now);
+  });
 
   const sorted = [...relevant].sort((a, b) => {
     const tierA = getTier(a, now);
     const tierB = getTier(b, now);
     if (tierA !== tierB) return tierA - tierB;
+
+    if (a.bookingStatus !== b.bookingStatus) {
+      if (a.bookingStatus === "BOOKINGS_OPEN") return -1;
+      if (b.bookingStatus === "BOOKINGS_OPEN") return 1;
+    }
 
     const langA = getLanguagePriority(a.language);
     const langB = getLanguagePriority(b.language);

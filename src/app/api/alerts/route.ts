@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     let resolvedMovieId = movieId;
     if (movieId.startsWith("custom-") || movieId.startsWith("tmdb-")) {
       const cachedMovies = await prisma.cachedMovie.findMany({
-        select: { districtSlug: true, title: true },
+        select: { districtSlug: true, title: true, language: true },
       });
       const matched = findCachedMovieByTitle(movieTitle, cachedMovies);
       if (matched) {
