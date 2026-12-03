@@ -317,7 +317,7 @@ export function AlertCreatorCard({
               className={`flex h-10 w-10 items-center justify-center rounded-xl border ${
                 isTriggered
                   ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
-                  : "border-[#8b5cf6]/35 bg-[#8b5cf6]/15 text-[#a78bfa]"
+                  : "border-[#e11d48]/35 bg-[#e11d48]/15 text-[#fb7185]"
               }`}
             >
               {isTriggered ? (
@@ -329,14 +329,14 @@ export function AlertCreatorCard({
             <div>
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                  isTriggered ? "text-emerald-400" : "text-[#a78bfa]"
+                  isTriggered ? "text-emerald-400" : "text-[#fb7185]"
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     isTriggered
                       ? "bg-emerald-400"
-                      : "animate-pulse bg-[#8b5cf6]"
+                      : "animate-pulse bg-[#e11d48]"
                   }`}
                 />
                 {isTriggered ? "Triggered & Closed" : "Alert Set & Monitoring"}
@@ -390,7 +390,7 @@ export function AlertCreatorCard({
               onClick={() => onPreviewEmail1(activeCreatedAlert)}
               className="flex items-center justify-center gap-2 rounded-xl border border-[#27272a] bg-[#09090b] px-4 py-2.5 text-xs font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900 transition-colors cursor-pointer"
             >
-              <Mail className="h-3.5 w-3.5 text-[#a78bfa]" />
+              <Mail className="h-3.5 w-3.5 text-[#fb7185]" />
               <span>View Confirmation Email (#1)</span>
             </button>
 
@@ -449,7 +449,7 @@ export function AlertCreatorCard({
           >
             {isLoadingMovies && !selectedMovie ? (
               <div className="flex items-center gap-2.5 py-1 text-xs text-zinc-400">
-                <Loader2 className="h-4 w-4 animate-spin text-[#a78bfa]" />
+                <Loader2 className="h-4 w-4 animate-spin text-[#fb7185]" />
                 <span>Loading movies...</span>
               </div>
             ) : selectedMovie ? (
@@ -461,7 +461,7 @@ export function AlertCreatorCard({
                       {selectedMovie.title}
                     </span>
                     {selectedMovie.isCustom && (
-                      <span className="rounded border border-[#8b5cf6]/40 bg-[#8b5cf6]/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#c4b5fd]">
+                      <span className="rounded border border-[#e11d48]/40 bg-[#e11d48]/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#fda4af]">
                         Custom
                       </span>
                     )}
@@ -499,7 +499,7 @@ export function AlertCreatorCard({
                   value={movieSearch}
                   onChange={(e) => setMovieSearch(e.target.value)}
                   placeholder="Search or type any upcoming movie..."
-                  className="h-8 w-full rounded-lg border border-[#27272a] bg-[#121215] pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#8b5cf6] focus:outline-none"
+                  className="h-8 w-full rounded-lg border border-[#27272a] bg-[#121215] pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#e11d48] focus:outline-none"
                   autoFocus
                 />
               </div>
@@ -522,7 +522,7 @@ export function AlertCreatorCard({
                       }}
                       className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#8b5cf6]/15 text-zinc-100"
+                          ? "bg-[#e11d48]/15 text-zinc-100"
                           : "hover:bg-zinc-900 text-zinc-300"
                       }`}
                     >
@@ -546,7 +546,7 @@ export function AlertCreatorCard({
                         </div>
                       </div>
                       {active && (
-                        <Check className="h-3.5 w-3.5 shrink-0 text-[#a78bfa]" />
+                        <Check className="h-3.5 w-3.5 shrink-0 text-[#fb7185]" />
                       )}
                     </button>
                   );
@@ -561,9 +561,9 @@ export function AlertCreatorCard({
                       setMovieOpen(false);
                       setMovieSearch("");
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg border border-dashed border-[#8b5cf6]/45 bg-[#8b5cf6]/10 px-2.5 py-2 text-left text-xs font-medium text-[#c4b5fd] hover:bg-[#8b5cf6]/20 transition-colors cursor-pointer"
+                    className="flex w-full items-center gap-2 rounded-lg border border-dashed border-[#e11d48]/45 bg-[#e11d48]/10 px-2.5 py-2 text-left text-xs font-medium text-[#fda4af] hover:bg-[#e11d48]/20 transition-colors cursor-pointer"
                   >
-                    <PlusCircle className="h-3.5 w-3.5 shrink-0 text-[#a78bfa]" />
+                    <PlusCircle className="h-3.5 w-3.5 shrink-0 text-[#fb7185]" />
                     <span className="truncate">
                       Track custom movie: &ldquo;{trimmedSearch}&rdquo;
                     </span>
@@ -587,7 +587,7 @@ export function AlertCreatorCard({
               2. Theatre
             </label>
             {!isAnyTheatreSelected && (
-              <span className="font-mono-num text-[10px] font-medium text-[#c4b5fd]">
+              <span className="font-mono-num text-[10px] font-medium text-[#fda4af]">
                 {selectedTheatresList.length} selected
               </span>
             )}
@@ -604,7 +604,7 @@ export function AlertCreatorCard({
           >
             <div className="min-w-0 pr-2">
               <div className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#a78bfa]" />
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#fb7185]" />
                 <span className="truncate text-sm font-medium text-zinc-100">
                   {triggerSummaryTitle}
                 </span>
@@ -639,7 +639,7 @@ export function AlertCreatorCard({
                   value={theatreSearch}
                   onChange={(e) => setTheatreSearch(e.target.value)}
                   placeholder="Search PVR Nexus, AMB, Prasads, 70MM, Atmos..."
-                  className="h-8 w-full rounded-lg border border-[#27272a] bg-[#121215] pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#8b5cf6] focus:outline-none"
+                  className="h-8 w-full rounded-lg border border-[#27272a] bg-[#121215] pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#e11d48] focus:outline-none"
                   autoFocus
                 />
               </div>
@@ -655,7 +655,7 @@ export function AlertCreatorCard({
                       onClick={() => setTheatreFilter(pill.key)}
                       className={`rounded-md border px-2 py-1 text-[10px] font-medium transition-colors cursor-pointer ${
                         active
-                          ? "border-[#8b5cf6] bg-[#8b5cf6]/20 text-[#c4b5fd]"
+                          ? "border-[#e11d48] bg-[#e11d48]/20 text-[#fda4af]"
                           : "border-[#27272a] bg-[#121215] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
                       }`}
                     >
@@ -671,7 +671,7 @@ export function AlertCreatorCard({
                 onClick={() => toggleTheatreId(ANY_THEATRE_ID)}
                 className={`mb-2 flex w-full items-center justify-between rounded-lg border px-2.5 py-2 text-left transition-colors cursor-pointer ${
                   isAnyTheatreSelected
-                    ? "border-[#8b5cf6]/60 bg-[#8b5cf6]/15 text-zinc-100"
+                    ? "border-[#e11d48]/60 bg-[#e11d48]/15 text-zinc-100"
                     : "border-[#27272a] bg-[#121215]/70 text-zinc-300 hover:border-zinc-700"
                 }`}
               >
@@ -684,7 +684,7 @@ export function AlertCreatorCard({
                   </div>
                 </div>
                 {isAnyTheatreSelected && (
-                  <Check className="h-3.5 w-3.5 shrink-0 text-[#a78bfa]" />
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#fb7185]" />
                 )}
               </button>
 
@@ -707,7 +707,7 @@ export function AlertCreatorCard({
                             onClick={() => toggleTheatreId(theatre.id)}
                             className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer ${
                               selected
-                                ? "bg-[#8b5cf6]/15 text-zinc-100"
+                                ? "bg-[#e11d48]/15 text-zinc-100"
                                 : "hover:bg-zinc-900 text-zinc-300"
                             }`}
                           >
@@ -715,7 +715,7 @@ export function AlertCreatorCard({
                               <span
                                 className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] ${
                                   selected
-                                    ? "border-[#8b5cf6] bg-[#8b5cf6] text-white"
+                                    ? "border-[#e11d48] bg-[#e11d48] text-white"
                                     : "border-zinc-700 bg-[#121215]"
                                 }`}
                               >
@@ -758,7 +758,7 @@ export function AlertCreatorCard({
                 <button
                   type="button"
                   onClick={() => setTheatreOpen(false)}
-                  className="rounded-md bg-[#8b5cf6] px-3 py-1 text-[11px] font-medium text-white hover:bg-[#7c3aed] cursor-pointer"
+                  className="rounded-md bg-[#e11d48] px-3 py-1 text-[11px] font-medium text-white hover:bg-[#7c3aed] cursor-pointer"
                 >
                   Done
                 </button>
@@ -780,7 +780,7 @@ export function AlertCreatorCard({
                 setMovieOpen(false);
                 setTheatreOpen(false);
               }}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#a78bfa] hover:text-[#c4b5fd] cursor-pointer"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#fb7185] hover:text-[#fda4af] cursor-pointer"
             >
               <Calendar className="h-3 w-3" />
               <span>Pick custom date</span>
@@ -797,7 +797,7 @@ export function AlertCreatorCard({
                   onClick={() => setSelectedDateISO(d.iso)}
                   className={`rounded-lg border px-2 py-2 text-center transition-all cursor-pointer ${
                     active
-                      ? "border-[#8b5cf6] bg-[#8b5cf6]/15 text-zinc-100"
+                      ? "border-[#e11d48] bg-[#e11d48]/15 text-zinc-100"
                       : "border-[#27272a] bg-[#09090b] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
                   }`}
                 >
@@ -827,7 +827,7 @@ export function AlertCreatorCard({
                     setDatePopoverOpen(false);
                   }
                 }}
-                className="font-mono-num rounded-lg border border-[#27272a] bg-[#121215] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-[#8b5cf6] focus:outline-none"
+                className="font-mono-num rounded-lg border border-[#27272a] bg-[#121215] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-[#e11d48] focus:outline-none"
               />
             </div>
           )}
@@ -852,7 +852,7 @@ export function AlertCreatorCard({
                 if (emailError) setEmailError("");
               }}
               placeholder="you@example.com"
-              className="h-11 w-full rounded-xl border border-[#27272a] bg-[#09090b] pl-10 pr-4 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[#8b5cf6] focus:outline-none focus:ring-1 focus:ring-[#8b5cf6]/40"
+              className="h-11 w-full rounded-xl border border-[#27272a] bg-[#09090b] pl-10 pr-4 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[#e11d48] focus:outline-none focus:ring-1 focus:ring-[#e11d48]/40"
             />
           </div>
           {emailError && (
@@ -864,7 +864,7 @@ export function AlertCreatorCard({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#8b5cf6] text-sm font-medium text-white shadow-[0_0_24px_rgba(139,92,246,0.3)] hover:bg-[#7c3aed] disabled:opacity-60 active:scale-[0.995] transition-all cursor-pointer"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#e11d48] text-sm font-medium text-white shadow-[0_0_24px_rgba(139,92,246,0.3)] hover:bg-[#7c3aed] disabled:opacity-60 active:scale-[0.995] transition-all cursor-pointer"
         >
           {isSubmitting ? (
             <Loader2 className="h-4 w-4 animate-spin" />

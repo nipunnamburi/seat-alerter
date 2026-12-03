@@ -40,7 +40,7 @@ export function EmailPreviewModal({
         {/* Top Bar */}
         <div className="flex items-center justify-between border-b border-[#27272a] bg-[#09090b] px-5 py-3.5">
           <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-            <Mail className="h-3.5 w-3.5 text-[#a78bfa]" />
+            <Mail className="h-3.5 w-3.5 text-[#fb7185]" />
             <span>
               {isConfirmation
                 ? "Email #1 Preview — Alert Confirmed"
@@ -84,7 +84,7 @@ export function EmailPreviewModal({
         {/* Email Body */}
         <div className="p-6">
           <div className="mb-4 flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#8b5cf6]/20 text-[#a78bfa]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#e11d48]/20 text-[#fb7185]">
               <Ticket className="h-3.5 w-3.5" />
             </div>
             <span className="text-sm font-semibold text-zinc-100">
@@ -94,7 +94,7 @@ export function EmailPreviewModal({
 
           {isConfirmation ? (
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8b5cf6]/30 bg-[#8b5cf6]/10 px-2.5 py-1 text-[11px] font-medium text-[#c4b5fd]">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e11d48]/30 bg-[#e11d48]/10 px-2.5 py-1 text-[11px] font-medium text-[#fda4af]">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Alert Confirmed &amp; Monitoring
               </div>
@@ -135,7 +135,7 @@ export function EmailPreviewModal({
                     onClose();
                     onOpenLookupDrawer();
                   }}
-                  className="font-medium text-[#a78bfa] underline underline-offset-2 hover:text-[#c4b5fd] cursor-pointer"
+                  className="font-medium text-[#fb7185] underline underline-offset-2 hover:text-[#fda4af] cursor-pointer"
                 >
                   Manage / Close Alerts
                 </button>{" "}

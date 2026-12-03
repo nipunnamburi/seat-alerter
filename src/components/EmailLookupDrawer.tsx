@@ -118,7 +118,7 @@ export function EmailLookupDrawer({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#27272a] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#8b5cf6]/15 text-[#a78bfa]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e11d48]/15 text-[#fb7185]">
               <MailSearch className="h-4 w-4" />
             </div>
             <div>
@@ -159,7 +159,7 @@ export function EmailLookupDrawer({
               value={lookupEmail}
               onChange={(e) => setLookupEmail(e.target.value)}
               placeholder="e.g. you@example.com"
-              className="h-10 w-full rounded-xl border border-[#27272a] bg-[#121215] pl-9 pr-8 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#8b5cf6] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#27272a] bg-[#121215] pl-9 pr-8 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#e11d48] focus:outline-none"
             />
             {lookupEmail && (
               <button
@@ -179,7 +179,7 @@ export function EmailLookupDrawer({
               <button
                 type="button"
                 onClick={() => setLookupEmail(lastEnteredEmail)}
-                className="rounded-md border border-[#8b5cf6]/35 bg-[#8b5cf6]/10 px-2 py-1 text-[11px] font-medium text-[#c4b5fd] hover:bg-[#8b5cf6]/20 transition-colors cursor-pointer"
+                className="rounded-md border border-[#e11d48]/35 bg-[#e11d48]/10 px-2 py-1 text-[11px] font-medium text-[#fda4af] hover:bg-[#e11d48]/20 transition-colors cursor-pointer"
               >
                 Use my last entered email ({lastEnteredEmail})
               </button>
@@ -191,7 +191,7 @@ export function EmailLookupDrawer({
         <div className="flex-1 space-y-3 overflow-y-auto p-5">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-12 text-zinc-400">
-              <Loader2 className="mb-2 h-5 w-5 animate-spin text-[#a78bfa]" />
+              <Loader2 className="mb-2 h-5 w-5 animate-spin text-[#fb7185]" />
               <p className="text-xs">Looking up your alerts...</p>
             </div>
           ) : lookupError ? (
@@ -240,7 +240,7 @@ export function EmailLookupDrawer({
                     <span
                       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                         isMonitoring
-                          ? "border border-[#8b5cf6]/35 bg-[#8b5cf6]/15 text-[#c4b5fd]"
+                          ? "border border-[#e11d48]/35 bg-[#e11d48]/15 text-[#fda4af]"
                           : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
                       }`}
                     >
