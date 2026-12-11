@@ -368,6 +368,16 @@ export const DISTRICT_THEATRES: TheatreOption[] = [
     keywords: ["mythri megha", "megha theatre"],
   },
   {
+    id: "mythri-ranga-cinemas-hyderabad",
+    name: "Mythri Ranga Cinemas, Hyderabad",
+    area: "Hyderabad",
+    locality: "MYTHRI",
+    localityLabel: "Mythri Theatres",
+    venueType: "SINGLE_SCREEN",
+    formatTags: ["2K Digital"],
+    keywords: ["mythri ranga", "ranga cinemas", "mythri ranga cinemas"],
+  },
+  {
     id: "mythri-sampurna-70mm-vanasthalipuram",
     name: "Mythri Theatres Sampurna 70MM 2K Dolby Digital, Vanasthalipuram, Hyderabad",
     area: "Vanasthalipuram",
