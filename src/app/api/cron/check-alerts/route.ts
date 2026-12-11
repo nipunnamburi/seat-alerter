@@ -146,12 +146,22 @@ async function handleCronCheck(request: NextRequest) {
     }
 
     // Batch all MONITORING alerts by unique (movieSlug, targetDate) pair
-    const grouped = new Map<string, typeof monitoringAlerts>();
+    const grouped = new Map<
+      string,
+      { movieId: string; targetDate: string; alerts: typeof monitoringAlerts }
+    >();
     for (const alert of monitoringAlerts) {
-      const key = `${alert.movieId}::${alert.targetDate}`;
-      const bucket = grouped.get(key) ?? [];
-      bucket.push(alert);
-      grouped.set(key, bucket);
+      const key = `${alert.movieId}\u0000${alert.targetDate}`;
+      let bucket = grouped.get(key);
+      if (!bucket) {
+        bucket = {
+          movieId: alert.movieId,
+          targetDate: alert.targetDate,
+          alerts: [],
+        };
+        grouped.set(key, bucket);
+      }
+      bucket.alerts.push(alert);
     }
 
     let checkedPairs = 0;
@@ -159,8 +169,7 @@ async function handleCronCheck(request: NextRequest) {
     let emailsSent = 0;
     let skippedRateLimit = 0;
 
-    for (const [pairKey, alertsForPair] of grouped.entries()) {
-      const [movieSlug, targetDate] = pairKey.split("::");
+    for (const { movieId: movieSlug, targetDate, alerts: alertsForPair } of grouped.values()) {
       checkedPairs += 1;
 
       const pollResult = await fetchDistrictShowtimes(movieSlug, targetDate);
