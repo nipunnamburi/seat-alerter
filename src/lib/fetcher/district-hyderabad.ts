@@ -1335,10 +1335,6 @@ export async function fetchDistrictShowtimes(
     }
   }
 
-  if (venues.length > 0) {
-    await upsertDiscoveredTheatres(venues);
-  }
-
   return {
     movieSlug,
     targetDate,
@@ -1347,48 +1343,6 @@ export async function fetchDistrictShowtimes(
     source,
     venues,
   };
-}
-
-const KNOWN_DISTRICT_THEATRE_IDS = new Set(
-  DISTRICT_THEATRES.map((t) => t.id)
-);
-
-/**
- * Upserts newly discovered District venues not already in our curated catalog
- * so the theatre catalog stays up to date without unnecessary DB roundtrips.
- */
-async function upsertDiscoveredTheatres(
-  venues: DistrictShowtimeVenue[]
-): Promise<void> {
-  try {
-    const unknownVenues = venues.filter(
-      (v) => v.theatreId && v.theatreName && !KNOWN_DISTRICT_THEATRE_IDS.has(v.theatreId)
-    );
-    if (unknownVenues.length === 0) return;
-
-    await Promise.all(
-      unknownVenues.map((venue) =>
-        prisma.theatre.upsert({
-          where: { slug: venue.theatreId },
-          create: {
-            slug: venue.theatreId,
-            name: venue.theatreName,
-            area: "Hyderabad",
-            locality: "SINGLE_SCREEN",
-            localityLabel: "Single Screens & Independent Theatres",
-            venueType: "SINGLE_SCREEN",
-            formatTags: [],
-            keywords: [venue.theatreName.toLowerCase()],
-          },
-          update: {
-            name: venue.theatreName,
-          },
-        })
-      )
-    );
-  } catch (err) {
-    console.error("upsertDiscoveredTheatres failed:", err);
-  }
 }
 
 /**
