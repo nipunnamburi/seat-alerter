@@ -17,8 +17,10 @@ import type { MovieDataSource, MovieOption, TheatreOption } from "@/types/alert"
 
 export const HYD_MOVIES_RANKED_KEY = "hyd_movies_ranked";
 export const HYD_MOVIES_LAST_SYNC_KEY = "hyd_movies_last_sync";
-const RANKED_CACHE_TTL_SECONDS = 300; // 5 minutes
-const SYNC_THROTTLE_TTL_SECONDS = 300; // 5 minutes (aligned with QStash schedule)
+const RANKED_CACHE_TTL_SECONDS = 300; // 5 minutes (direct)
+const SYNC_THROTTLE_TTL_SECONDS = 300; // 5 minutes (direct)
+const PROXIED_RANKED_CACHE_TTL_SECONDS = 3600; // 1 hour when using proxy
+const PROXIED_SYNC_THROTTLE_TTL_SECONDS = 7200; // 2 hours when using proxy (saves quota)
 
 const DISTRICT_BASE_URL = "https://www.district.in";
 const DISTRICT_CITY = (process.env.DISTRICT_CITY || "hyderabad").toLowerCase();
@@ -234,6 +236,73 @@ function buildDistrictHeaders(): Record<string, string> {
     "x-city": DISTRICT_CITY,
     Cookie: `city=${DISTRICT_CITY};`,
   };
+}
+
+let cachedProxyDispatcherUrl: string | null = null;
+let cachedProxyDispatcher: unknown = null;
+
+function hasDistrictProxyConfigured(): boolean {
+  return Boolean(
+    process.env.DISTRICT_PROXY_URL?.trim() ||
+      process.env.SCRAPER_API_KEY?.trim()
+  );
+}
+
+/**
+ * Fetches a District page directly, via a scraping/template proxy (`DISTRICT_PROXY_URL` / `SCRAPER_API_KEY`),
+ * or via an HTTP/HTTPS forward proxy (`http://user:pass@host:port`) using undici's ProxyAgent.
+ */
+async function fetchDistrictPage(url: string): Promise<Response> {
+  const proxyUrl = process.env.DISTRICT_PROXY_URL?.trim();
+  const scraperApiKey = process.env.SCRAPER_API_KEY?.trim();
+
+  if (proxyUrl) {
+    if (proxyUrl.includes("{url}")) {
+      const target = proxyUrl.replace(/\{url\}/g, encodeURIComponent(url));
+      return fetch(target, {
+        signal: AbortSignal.timeout(20000),
+        cache: "no-store",
+      });
+    }
+
+    if (proxyUrl.includes("?") || proxyUrl.endsWith("=")) {
+      const target = `${proxyUrl}${encodeURIComponent(url)}`;
+      return fetch(target, {
+        signal: AbortSignal.timeout(20000),
+        cache: "no-store",
+      });
+    }
+
+    // Standard forward HTTP/HTTPS proxy URL (e.g. http://user:pass@host:port)
+    const { ProxyAgent, fetch: undiciFetch } = await import("undici");
+    if (cachedProxyDispatcherUrl !== proxyUrl || !cachedProxyDispatcher) {
+      cachedProxyDispatcher = new ProxyAgent(proxyUrl);
+      cachedProxyDispatcherUrl = proxyUrl;
+    }
+
+    const res = await undiciFetch(url, {
+      dispatcher: cachedProxyDispatcher as InstanceType<typeof ProxyAgent>,
+      headers: buildDistrictHeaders(),
+      signal: AbortSignal.timeout(20000),
+    });
+    return res as unknown as Response;
+  }
+
+  if (scraperApiKey) {
+    const target = `https://api.scraperapi.com?api_key=${encodeURIComponent(
+      scraperApiKey
+    )}&country_code=in&url=${encodeURIComponent(url)}`;
+    return fetch(target, {
+      signal: AbortSignal.timeout(20000),
+      cache: "no-store",
+    });
+  }
+
+  return fetch(url, {
+    headers: buildDistrictHeaders(),
+    signal: AbortSignal.timeout(8000),
+    cache: "no-store",
+  });
 }
 
 interface DiscoveredMovieGroup {
@@ -516,11 +585,7 @@ export async function fetchDistrictMovies(): Promise<DiscoveredDistrictMovie[]> 
   await Promise.allSettled(
     endpoints.map(async (ep) => {
       try {
-        const res = await fetch(ep.url, {
-          headers: buildDistrictHeaders(),
-          signal: AbortSignal.timeout(8000),
-          cache: "no-store",
-        });
+        const res = await fetchDistrictPage(ep.url);
 
         if (!res.ok) return;
         const html = await res.text();
@@ -1179,11 +1244,7 @@ export async function fetchDistrictShowtimes(
 
     for (const url of candidateUrls) {
       try {
-        const res = await fetch(url, {
-          headers: buildDistrictHeaders(),
-          signal: AbortSignal.timeout(8000),
-          cache: "no-store",
-        });
+        const res = await fetchDistrictPage(url);
         if (!res.ok) continue;
 
         const html = await res.text();
@@ -1224,11 +1285,7 @@ export async function fetchDistrictShowtimes(
                 targetDate,
                 matchedBucket.key
               );
-              const langRes = await fetch(langUrl, {
-                headers: buildDistrictHeaders(),
-                signal: AbortSignal.timeout(8000),
-                cache: "no-store",
-              });
+              const langRes = await fetchDistrictPage(langUrl);
               if (langRes.ok) {
                 const langHtml = await langRes.text();
                 if (langHtml && langHtml.length >= 100) {
@@ -1302,6 +1359,11 @@ export async function fetchDistrictShowtimes(
         if (venuesMap.size > 0) {
           venues = Array.from(venuesMap.values());
           source = "DISTRICT_LIVE";
+          break;
+        }
+
+        // Canonical city URL loaded valid SSR data with 0 venues; skip fallback URL to avoid duplicate proxy hits
+        if (parsedNextData) {
           break;
         }
       } catch {
@@ -1599,13 +1661,21 @@ export async function syncDistrictMovies(options?: {
   const ranked = rankAndSerializeMovies(allCached, now);
 
   if (redis) {
+    const proxied = hasDistrictProxyConfigured();
+    const rankedTtl = proxied
+      ? PROXIED_RANKED_CACHE_TTL_SECONDS
+      : RANKED_CACHE_TTL_SECONDS;
+    const syncTtl = proxied
+      ? PROXIED_SYNC_THROTTLE_TTL_SECONDS
+      : SYNC_THROTTLE_TTL_SECONDS;
+
     if (ranked.length > 0) {
       await redis.set(HYD_MOVIES_RANKED_KEY, ranked, {
-        ex: RANKED_CACHE_TTL_SECONDS,
+        ex: rankedTtl,
       });
     }
     await redis.set(HYD_MOVIES_LAST_SYNC_KEY, now.toISOString(), {
-      ex: SYNC_THROTTLE_TTL_SECONDS,
+      ex: syncTtl,
     });
   }
 
