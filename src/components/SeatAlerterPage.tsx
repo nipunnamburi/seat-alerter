@@ -279,6 +279,7 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
             email: payload.email,
             bmsTheatreIds: payload.theatreIds,
             movieQuery: stripTrailingLanguage(payload.movieTitle),
+            targetDate: payload.targetDate,
           }),
         });
 
@@ -286,6 +287,8 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
           subscription?: { id: string; email: string; createdAt: string };
           subscriptionsCount?: number;
           created?: boolean;
+          emailSent?: boolean;
+          emailError?: string;
           error?: string;
         };
 
@@ -319,9 +322,13 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
         }
         setDrawerRefreshTrigger((n) => n + 1);
         setToast({
-          message: data.created
-            ? `BookMyShow alert active for ${createdAlert.movieTitle}!`
-            : `BookMyShow alert already active for ${createdAlert.movieTitle}.`,
+          message: !data.created
+            ? `BookMyShow alert already active for ${createdAlert.movieTitle}.`
+            : data.emailSent
+              ? `BookMyShow alert active for ${createdAlert.movieTitle}! Confirmation email sent.`
+              : `BookMyShow alert saved for ${createdAlert.movieTitle}${
+                  data.emailError ? ` (${data.emailError})` : "."
+                }`,
           variant: "success",
         });
         return;
@@ -377,36 +384,19 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
   const handleSimulateTicketsOpening = async (targetAlert: TicketAlert) => {
     setIsSimulating(true);
     try {
-      if (isBookMyShow) {
-        const triggeredAlert: TicketAlert = {
-          ...targetAlert,
-          status: "Tickets Opened — Closed",
-          triggeredAt: new Date().toISOString(),
-          simulatedShowtimes: [
-            "07:15 AM",
-            "11:00 AM",
-            "02:45 PM",
-            "06:30 PM",
-            "10:15 PM",
-          ],
-        };
-        setActiveCreatedAlert(triggeredAlert);
-        setDrawerRefreshTrigger((n) => n + 1);
-        setEmailPreviewState({
-          isOpen: true,
-          type: "tickets-opened",
-          alert: triggeredAlert,
-        });
-        return;
-      }
+      const endpoint = isBookMyShow
+        ? `/api/bms/alerts/${targetAlert.id}/simulate`
+        : `/api/alerts/${targetAlert.id}/simulate`;
 
-      const res = await fetch(`/api/alerts/${targetAlert.id}/simulate`, {
+      const res = await fetch(endpoint, {
         method: "POST",
       });
 
       const data = (await res.json()) as {
         alert?: TicketAlert;
         emailSent?: boolean;
+        emailProvider?: string;
+        emailError?: string;
         error?: string;
       };
 
@@ -428,8 +418,15 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
 
       if (data.emailSent) {
         setToast({
-          message: "Tickets Opened email (#2) dispatched via Resend!",
+          message: `Tickets Opened email (#2) dispatched via ${
+            data.emailProvider === "gmail_smtp" ? "Gmail SMTP" : "Resend"
+          }!`,
           variant: "success",
+        });
+      } else if (data.emailError) {
+        setToast({
+          message: `Simulated #2 preview (${data.emailError}).`,
+          variant: "error",
         });
       }
     } catch {

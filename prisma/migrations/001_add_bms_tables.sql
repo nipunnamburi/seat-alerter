@@ -29,9 +29,13 @@ CREATE TABLE IF NOT EXISTS bms_watch_subscriptions (
   email TEXT NOT NULL,
   bms_theatre_id UUID NOT NULL REFERENCES bms_theatres(id) ON DELETE CASCADE,
   movie_query TEXT,
+  target_date TEXT,
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE bms_watch_subscriptions
+  ADD COLUMN IF NOT EXISTS target_date TEXT;
 
 CREATE INDEX IF NOT EXISTS bms_watch_subscriptions_email_idx
   ON bms_watch_subscriptions (email);

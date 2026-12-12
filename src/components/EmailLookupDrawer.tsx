@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Loader2, MailSearch, Search, Trash2, X } from "lucide-react";
+import { formatDateISOToLabel } from "@/lib/alert-mapper";
 import { PLATFORM_THEMES } from "@/lib/platform-theme";
 import type { PlatformId, TicketAlert } from "@/types/alert";
 
@@ -70,6 +71,7 @@ export function EmailLookupDrawer({
             email: string;
             bmsTheatreId: string;
             movieQuery: string | null;
+            targetDate: string | null;
             isActive: boolean;
             createdAt: string;
             lastDispatchedAt: string | null;
@@ -88,22 +90,32 @@ export function EmailLookupDrawer({
           setLookupError(data.error || "Unable to fetch BookMyShow alerts.");
           setAlerts([]);
         } else {
-          const mapped: TicketAlert[] = (data.subscriptions ?? []).map((s) => ({
-            id: s.id,
-            movieId: s.movieQuery || "any-movie",
-            movieTitle: s.movieQuery || "Any New Release",
-            theatreIds: [s.bmsTheatreId],
-            theatreNames: [s.theatre.name],
-            theatreName: s.theatre.name,
-            dateISO: new Date(s.createdAt).toISOString().slice(0, 10),
-            dateLabel: s.theatre.areaOrLocality || "Hyderabad",
-            email: s.email,
-            status: s.lastDispatchedAt ? "Tickets Opened — Closed" : "Monitoring",
-            districtUrl:
-              s.theatre.sourceUrl || "https://in.bookmyshow.com/hyderabad/cinemas",
-            createdAt: s.createdAt,
-            triggeredAt: s.lastDispatchedAt,
-          }));
+          const mapped: TicketAlert[] = (data.subscriptions ?? []).map((s) => {
+            const resolvedDateISO =
+              s.targetDate && /^\d{4}-\d{2}-\d{2}$/.test(s.targetDate)
+                ? s.targetDate
+                : new Date(s.createdAt).toISOString().slice(0, 10);
+            const resolvedDateLabel = s.targetDate
+              ? formatDateISOToLabel(resolvedDateISO)
+              : s.theatre.areaOrLocality || "Hyderabad";
+            return {
+              id: s.id,
+              movieId: s.movieQuery || "any-movie",
+              movieTitle: s.movieQuery || "Any New Release",
+              theatreIds: [s.bmsTheatreId],
+              theatreNames: [s.theatre.name],
+              theatreName: s.theatre.name,
+              dateISO: resolvedDateISO,
+              dateLabel: resolvedDateLabel,
+              email: s.email,
+              status: s.lastDispatchedAt ? "Tickets Opened — Closed" : "Monitoring",
+              districtUrl:
+                s.theatre.sourceUrl ||
+                "https://in.bookmyshow.com/hyderabad/cinemas",
+              createdAt: s.createdAt,
+              triggeredAt: s.lastDispatchedAt,
+            };
+          });
           setAlerts(mapped);
         }
         return;

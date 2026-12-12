@@ -342,3 +342,68 @@ export function parseBmsVenueHtml(
 
   return mergeSlots(collected);
 }
+
+export interface BmsDirectoryVenueLink {
+  name: string;
+  normalizedName: string;
+  venueUrl: string;
+  bmsCode?: string;
+}
+
+function normalizeVenueText(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Extracts venue links from BookMyShow's Hyderabad cinemas directory page
+ * (`https://in.bookmyshow.com/hyderabad/cinemas`) so generic source_url values
+ * can be upgraded to exact venue pages automatically.
+ */
+export function parseBmsDirectoryLinks(html: string): BmsDirectoryVenueLink[] {
+  if (!html || !html.trim()) return [];
+  const results: BmsDirectoryVenueLink[] = [];
+  const seenUrls = new Set<string>();
+
+  try {
+    const $ = cheerio.load(html);
+    $("a[href]").each((_, el) => {
+      const href = ($(el).attr("href") || "").trim();
+      if (!href) return;
+      if (
+        !href.includes("/buytickets/") &&
+        !href.includes("/cinemas/hyderabad/")
+      ) {
+        return;
+      }
+
+      const rawName = $(el).text().replace(/\s+/g, " ").trim();
+      if (!rawName || rawName.length < 3) return;
+
+      const fullUrl = href.startsWith("http")
+        ? href
+        : `https://in.bookmyshow.com${href.startsWith("/") ? "" : "/"}${href}`;
+
+      if (seenUrls.has(fullUrl)) return;
+      seenUrls.add(fullUrl);
+
+      const codeMatch =
+        fullUrl.match(/cinema-hyd-([A-Z0-9]{3,8})-MT/i) ||
+        fullUrl.match(/\/cinemas\/hyderabad\/[^/]+\/([A-Z0-9]{3,8})(?:\/|$)/i);
+
+      results.push({
+        name: rawName,
+        normalizedName: normalizeVenueText(rawName),
+        venueUrl: fullUrl,
+        bmsCode: codeMatch?.[1]?.toUpperCase(),
+      });
+    });
+  } catch (err) {
+    console.warn("[BookMyShow parser] Directory link parse warning:", err);
+  }
+
+  return results;
+}

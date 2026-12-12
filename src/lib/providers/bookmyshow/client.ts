@@ -1,4 +1,8 @@
-import { parseBmsVenueHtml } from "@/lib/providers/bookmyshow/parser";
+import {
+  parseBmsDirectoryLinks,
+  parseBmsVenueHtml,
+  type BmsDirectoryVenueLink,
+} from "@/lib/providers/bookmyshow/parser";
 import type {
   BmsFetchResult,
   BmsTheatreRecord,
@@ -76,7 +80,10 @@ function buildTargetUrl(
   showDateYYYYMMDD: string
 ): string {
   if (theatre.sourceUrl && theatre.sourceUrl.includes("/buytickets/")) {
-    return theatre.sourceUrl;
+    if (/\/\d{8}(?:[/?#]|$)/.test(theatre.sourceUrl)) {
+      return theatre.sourceUrl.replace(/\/\d{8}(?=[/?#]|$)/, `/${showDateYYYYMMDD}`);
+    }
+    return `${theatre.sourceUrl.replace(/\/+$/, "")}/${showDateYYYYMMDD}`;
   }
   if (
     theatre.sourceUrl &&
@@ -206,4 +213,39 @@ export async function fetchBmsShowsForTheatre(
     httpStatus: lastHttpStatus,
     reason: lastErrorReason,
   };
+}
+
+export async function fetchBmsHyderabadDirectory(): Promise<
+  | { status: "ok"; venues: BmsDirectoryVenueLink[] }
+  | { status: "blocked"; httpStatus: number; reason: string }
+  | { status: "error"; httpStatus?: number; reason: string }
+> {
+  try {
+    const response = await performFetchOnce(BMS_REFERER_URL);
+    const body = await response.text();
+    const blockCheck = detectBlockedResponse(response.status, body);
+    if (blockCheck.blocked) {
+      return {
+        status: "blocked",
+        httpStatus: response.status,
+        reason: blockCheck.reason || `Blocked with HTTP ${response.status}`,
+      };
+    }
+    if (!response.ok) {
+      return {
+        status: "error",
+        httpStatus: response.status,
+        reason: `HTTP ${response.status}`,
+      };
+    }
+    return {
+      status: "ok",
+      venues: parseBmsDirectoryLinks(body),
+    };
+  } catch (err) {
+    return {
+      status: "error",
+      reason: err instanceof Error ? err.message : "Failed to fetch BMS directory",
+    };
+  }
 }
