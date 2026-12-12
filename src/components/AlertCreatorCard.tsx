@@ -24,7 +24,14 @@ import {
   formatTheatreSelectionSummary,
 } from "@/data/district-theatres";
 import { getNextSevenDays } from "@/data/mock-data";
-import type { MovieOption, TheatreOption, TicketAlert } from "@/types/alert";
+import { PLATFORM_THEMES } from "@/lib/platform-theme";
+import type {
+  MovieOption,
+  PlatformId,
+  TheatreLocality,
+  TheatreOption,
+  TicketAlert,
+} from "@/types/alert";
 
 export interface CreateAlertPayload {
   movieId: string;
@@ -51,6 +58,10 @@ const THEATRE_FILTERS: { key: TheatreFilterKey; label: string }[] = [
 ];
 
 interface AlertCreatorCardProps {
+  platform?: PlatformId;
+  theatres?: TheatreOption[];
+  localities?: { id: Exclude<TheatreLocality, "ALL">; label: string }[];
+  anyTheatreOption?: TheatreOption;
   movies: MovieOption[];
   isLoadingMovies: boolean;
   selectedMovieId: string;
@@ -106,9 +117,12 @@ function matchesTheatreFilter(
     const text = `${theatre.name} ${theatre.area}`.toLowerCase();
     return (
       text.includes("kukatpally") ||
+      text.includes("kphb") ||
       text.includes("y junction") ||
       text.includes("miyapur") ||
       text.includes("madinaguda") ||
+      text.includes("nizampet") ||
+      text.includes("moosapet") ||
       text.includes("balanagar") ||
       text.includes("erragadda") ||
       text.includes("chandanagar") ||
@@ -127,7 +141,10 @@ function matchesTheatreFilter(
         upper.includes("PXL") ||
         upper.includes("P[XL]") ||
         upper.includes("LUXE") ||
-        upper.includes("IMAX")
+        upper.includes("IMAX") ||
+        upper.includes("EPIQ") ||
+        upper.includes("INSIGNIA") ||
+        upper.includes("DOLBY CINEMA")
       );
     });
   }
@@ -135,6 +152,10 @@ function matchesTheatreFilter(
 }
 
 export function AlertCreatorCard({
+  platform = "district",
+  theatres = DISTRICT_THEATRES,
+  localities = THEATRE_LOCALITIES,
+  anyTheatreOption = ANY_THEATRE_OPTION,
   movies,
   isLoadingMovies,
   selectedMovieId,
@@ -151,6 +172,7 @@ export function AlertCreatorCard({
   onPreviewEmail1,
   onSimulateTicketsOpening,
 }: AlertCreatorCardProps) {
+  const theme = PLATFORM_THEMES[platform];
   const days = useMemo(() => getNextSevenDays(), []);
   const [selectedDateISO, setSelectedDateISO] = useState<string>(days[0].iso);
   const [email, setEmail] = useState("");
@@ -203,9 +225,9 @@ export function AlertCreatorCard({
     selectedTheatreIds.includes(ANY_THEATRE_ID);
 
   const selectedTheatresList = useMemo(() => {
-    if (isAnyTheatreSelected) return [ANY_THEATRE_OPTION];
-    return DISTRICT_THEATRES.filter((t) => selectedTheatreIds.includes(t.id));
-  }, [isAnyTheatreSelected, selectedTheatreIds]);
+    if (isAnyTheatreSelected) return [anyTheatreOption];
+    return theatres.filter((t) => selectedTheatreIds.includes(t.id));
+  }, [anyTheatreOption, isAnyTheatreSelected, selectedTheatreIds, theatres]);
 
   const filteredMovies = useMemo(() => {
     const tokens = movieSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -231,21 +253,23 @@ export function AlertCreatorCard({
   const groupedTheatres = useMemo(() => {
     const q = theatreSearch.trim().toLowerCase();
 
-    return THEATRE_LOCALITIES.map((locality) => {
-      const items = DISTRICT_THEATRES.filter((t) => {
-        if (t.locality !== locality.id) return false;
-        if (!matchesTheatreFilter(t, theatreFilter)) return false;
-        if (!q) return true;
-        return (
-          t.name.toLowerCase().includes(q) ||
-          t.area.toLowerCase().includes(q) ||
-          t.localityLabel.toLowerCase().includes(q) ||
-          t.formatTags.some((tag) => tag.toLowerCase().includes(q))
-        );
-      });
-      return { locality, items };
-    }).filter((group) => group.items.length > 0);
-  }, [theatreFilter, theatreSearch]);
+    return localities
+      .map((locality) => {
+        const items = theatres.filter((t) => {
+          if (t.locality !== locality.id) return false;
+          if (!matchesTheatreFilter(t, theatreFilter)) return false;
+          if (!q) return true;
+          return (
+            t.name.toLowerCase().includes(q) ||
+            t.area.toLowerCase().includes(q) ||
+            t.localityLabel.toLowerCase().includes(q) ||
+            t.formatTags.some((tag) => tag.toLowerCase().includes(q))
+          );
+        });
+        return { locality, items };
+      })
+      .filter((group) => group.items.length > 0);
+  }, [localities, theatreFilter, theatreSearch, theatres]);
 
   const toggleTheatreId = (id: string) => {
     if (id === ANY_THEATRE_ID) {
@@ -317,7 +341,7 @@ export function AlertCreatorCard({
               className={`flex h-10 w-10 items-center justify-center rounded-xl border ${
                 isTriggered
                   ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
-                  : "border-[#e11d48]/35 bg-[#e11d48]/15 text-[#fb7185]"
+                  : theme.iconBox
               }`}
             >
               {isTriggered ? (
@@ -329,14 +353,14 @@ export function AlertCreatorCard({
             <div>
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                  isTriggered ? "text-emerald-400" : "text-[#fb7185]"
+                  isTriggered ? "text-emerald-400" : theme.accentText
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     isTriggered
                       ? "bg-emerald-400"
-                      : "animate-pulse bg-[#e11d48]"
+                      : `animate-pulse ${theme.accentDot}`
                   }`}
                 />
                 {isTriggered ? "Triggered & Closed" : "Alert Set & Monitoring"}
@@ -390,7 +414,7 @@ export function AlertCreatorCard({
               onClick={() => onPreviewEmail1(activeCreatedAlert)}
               className="flex items-center justify-center gap-2 rounded-xl border border-[#27272a] bg-[#09090b] px-4 py-2.5 text-xs font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900 transition-colors cursor-pointer"
             >
-              <Mail className="h-3.5 w-3.5 text-[#fb7185]" />
+              <Mail className={`h-3.5 w-3.5 ${theme.accentText}`} />
               <span>View Confirmation Email (#1)</span>
             </button>
 
@@ -421,7 +445,7 @@ export function AlertCreatorCard({
     selectedTheatresList.map((t) => t.name)
   );
   const triggerFormatTags = isAnyTheatreSelected
-    ? ANY_THEATRE_OPTION.formatTags
+    ? anyTheatreOption.formatTags
     : Array.from(
         new Set(selectedTheatresList.flatMap((t) => t.formatTags))
       ).slice(0, 5);
@@ -449,7 +473,7 @@ export function AlertCreatorCard({
           >
             {isLoadingMovies && !selectedMovie ? (
               <div className="flex items-center gap-2.5 py-1 text-xs text-zinc-400">
-                <Loader2 className="h-4 w-4 animate-spin text-[#fb7185]" />
+                <Loader2 className={`h-4 w-4 animate-spin ${theme.accentText}`} />
                 <span>Loading movies...</span>
               </div>
             ) : selectedMovie ? (
@@ -461,7 +485,9 @@ export function AlertCreatorCard({
                       {selectedMovie.title}
                     </span>
                     {selectedMovie.isCustom && (
-                      <span className="rounded border border-[#e11d48]/40 bg-[#e11d48]/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#fda4af]">
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${theme.badgePill}`}
+                      >
                         Custom
                       </span>
                     )}
@@ -499,7 +525,7 @@ export function AlertCreatorCard({
                   value={movieSearch}
                   onChange={(e) => setMovieSearch(e.target.value)}
                   placeholder="Search or type any upcoming movie..."
-                  className="h-8 w-full rounded-lg border border-[#27272a] bg-[#121215] pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#e11d48] focus:outline-none"
+                  className={`h-8 w-full rounded-lg border border-[#27272a] bg-[#121215] pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 ${theme.inputFocus}`}
                   autoFocus
                 />
               </div>
@@ -522,7 +548,7 @@ export function AlertCreatorCard({
                       }}
                       className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#e11d48]/15 text-zinc-100"
+                          ? theme.softActiveRow
                           : "hover:bg-zinc-900 text-zinc-300"
                       }`}
                     >
@@ -546,7 +572,7 @@ export function AlertCreatorCard({
                         </div>
                       </div>
                       {active && (
-                        <Check className="h-3.5 w-3.5 shrink-0 text-[#fb7185]" />
+                        <Check className={`h-3.5 w-3.5 shrink-0 ${theme.accentText}`} />
                       )}
                     </button>
                   );
@@ -561,9 +587,9 @@ export function AlertCreatorCard({
                       setMovieOpen(false);
                       setMovieSearch("");
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg border border-dashed border-[#e11d48]/45 bg-[#e11d48]/10 px-2.5 py-2 text-left text-xs font-medium text-[#fda4af] hover:bg-[#e11d48]/20 transition-colors cursor-pointer"
+                    className={`flex w-full items-center gap-2 rounded-lg border border-dashed px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${theme.dashedAction}`}
                   >
-                    <PlusCircle className="h-3.5 w-3.5 shrink-0 text-[#fb7185]" />
+                    <PlusCircle className={`h-3.5 w-3.5 shrink-0 ${theme.accentText}`} />
                     <span className="truncate">
                       Track custom movie: &ldquo;{trimmedSearch}&rdquo;
                     </span>
@@ -587,7 +613,9 @@ export function AlertCreatorCard({
               2. Theatre
             </label>
             {!isAnyTheatreSelected && (
-              <span className="font-mono-num text-[10px] font-medium text-[#fda4af]">
+              <span
+                className={`font-mono-num text-[10px] font-medium ${theme.accentTextSoft}`}
+              >
                 {selectedTheatresList.length} selected
               </span>
             )}
@@ -604,7 +632,7 @@ export function AlertCreatorCard({
           >
             <div className="min-w-0 pr-2">
               <div className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#fb7185]" />
+                <MapPin className={`h-3.5 w-3.5 shrink-0 ${theme.accentText}`} />
                 <span className="truncate text-sm font-medium text-zinc-100">
                   {triggerSummaryTitle}
                 </span>
@@ -638,8 +666,8 @@ export function AlertCreatorCard({
                   type="text"
                   value={theatreSearch}
                   onChange={(e) => setTheatreSearch(e.target.value)}
-                  placeholder="Search PVR Nexus, AMB, Prasads, 70MM, Atmos..."
-                  className="h-8 w-full rounded-lg border border-[#27272a] bg-[#121215] pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#e11d48] focus:outline-none"
+                  placeholder={theme.theatreSearchPlaceholder}
+                  className={`h-8 w-full rounded-lg border border-[#27272a] bg-[#121215] pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 ${theme.inputFocus}`}
                   autoFocus
                 />
               </div>
@@ -655,7 +683,7 @@ export function AlertCreatorCard({
                       onClick={() => setTheatreFilter(pill.key)}
                       className={`rounded-md border px-2 py-1 text-[10px] font-medium transition-colors cursor-pointer ${
                         active
-                          ? "border-[#e11d48] bg-[#e11d48]/20 text-[#fda4af]"
+                          ? theme.pillActive
                           : "border-[#27272a] bg-[#121215] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
                       }`}
                     >
@@ -671,20 +699,20 @@ export function AlertCreatorCard({
                 onClick={() => toggleTheatreId(ANY_THEATRE_ID)}
                 className={`mb-2 flex w-full items-center justify-between rounded-lg border px-2.5 py-2 text-left transition-colors cursor-pointer ${
                   isAnyTheatreSelected
-                    ? "border-[#e11d48]/60 bg-[#e11d48]/15 text-zinc-100"
+                    ? theme.softActiveBorderRow
                     : "border-[#27272a] bg-[#121215]/70 text-zinc-300 hover:border-zinc-700"
                 }`}
               >
                 <div>
                   <div className="text-xs font-semibold">
-                    {ANY_THEATRE_OPTION.name}
+                    {anyTheatreOption.name}
                   </div>
                   <div className="mt-0.5 text-[10px] text-zinc-400">
-                    {ANY_THEATRE_OPTION.area}
+                    {anyTheatreOption.area}
                   </div>
                 </div>
                 {isAnyTheatreSelected && (
-                  <Check className="h-3.5 w-3.5 shrink-0 text-[#fb7185]" />
+                  <Check className={`h-3.5 w-3.5 shrink-0 ${theme.accentText}`} />
                 )}
               </button>
 
@@ -707,7 +735,7 @@ export function AlertCreatorCard({
                             onClick={() => toggleTheatreId(theatre.id)}
                             className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer ${
                               selected
-                                ? "bg-[#e11d48]/15 text-zinc-100"
+                                ? theme.softActiveRow
                                 : "hover:bg-zinc-900 text-zinc-300"
                             }`}
                           >
@@ -715,7 +743,7 @@ export function AlertCreatorCard({
                               <span
                                 className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] ${
                                   selected
-                                    ? "border-[#e11d48] bg-[#e11d48] text-white"
+                                    ? theme.checkboxActive
                                     : "border-zinc-700 bg-[#121215]"
                                 }`}
                               >
@@ -758,7 +786,7 @@ export function AlertCreatorCard({
                 <button
                   type="button"
                   onClick={() => setTheatreOpen(false)}
-                  className="rounded-md bg-[#e11d48] px-3 py-1 text-[11px] font-medium text-white hover:bg-[#7c3aed] cursor-pointer"
+                  className={`rounded-md px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer ${theme.primaryButtonSmall}`}
                 >
                   Done
                 </button>
@@ -780,7 +808,7 @@ export function AlertCreatorCard({
                 setMovieOpen(false);
                 setTheatreOpen(false);
               }}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#fb7185] hover:text-[#fda4af] cursor-pointer"
+              className={`inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer ${theme.linkAccent}`}
             >
               <Calendar className="h-3 w-3" />
               <span>Pick custom date</span>
@@ -797,7 +825,7 @@ export function AlertCreatorCard({
                   onClick={() => setSelectedDateISO(d.iso)}
                   className={`rounded-lg border px-2 py-2 text-center transition-all cursor-pointer ${
                     active
-                      ? "border-[#e11d48] bg-[#e11d48]/15 text-zinc-100"
+                      ? theme.softActiveBorderRow
                       : "border-[#27272a] bg-[#09090b] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
                   }`}
                 >
@@ -827,7 +855,7 @@ export function AlertCreatorCard({
                     setDatePopoverOpen(false);
                   }
                 }}
-                className="font-mono-num rounded-lg border border-[#27272a] bg-[#121215] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-[#e11d48] focus:outline-none"
+                className={`font-mono-num rounded-lg border border-[#27272a] bg-[#121215] px-2.5 py-1.5 text-xs text-zinc-100 ${theme.inputFocus}`}
               />
             </div>
           )}
@@ -852,7 +880,7 @@ export function AlertCreatorCard({
                 if (emailError) setEmailError("");
               }}
               placeholder="you@example.com"
-              className="h-11 w-full rounded-xl border border-[#27272a] bg-[#09090b] pl-10 pr-4 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[#e11d48] focus:outline-none focus:ring-1 focus:ring-[#e11d48]/40"
+              className={`h-11 w-full rounded-xl border border-[#27272a] bg-[#09090b] pl-10 pr-4 text-sm text-zinc-100 placeholder:text-zinc-600 ${theme.inputFocusWithRing}`}
             />
           </div>
           {emailError && (
@@ -864,7 +892,7 @@ export function AlertCreatorCard({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#e11d48] text-sm font-medium text-white shadow-[0_0_24px_rgba(139,92,246,0.3)] hover:bg-[#7c3aed] disabled:opacity-60 active:scale-[0.995] transition-all cursor-pointer"
+          className={`flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-medium disabled:opacity-60 active:scale-[0.995] transition-all cursor-pointer ${theme.primaryButton}`}
         >
           {isSubmitting ? (
             <Loader2 className="h-4 w-4 animate-spin" />

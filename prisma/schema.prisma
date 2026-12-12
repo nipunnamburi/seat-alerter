@@ -75,3 +75,71 @@ model CachedMovie {
   @@index([bookingStatus, lastUpdatedAt])
   @@index([releaseDate])
 }
+
+// =============================================================================
+// Isolated BookMyShow (BMS) Pipeline Models
+// =============================================================================
+
+model BmsTheatre {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bmsVenueCode   String    @unique @map("bms_venue_code")
+  name           String
+  normalizedName String    @map("normalized_name")
+  areaOrLocality String?   @map("area_or_locality")
+  latitude       Float?
+  longitude      Float?
+  sourceUrl      String?   @map("source_url")
+  isActive       Boolean   @default(true) @map("is_active")
+  lastSyncedAt   DateTime? @map("last_synced_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  subscriptions BmsWatchSubscription[]
+
+  @@index([isActive, areaOrLocality])
+  @@index([normalizedName])
+  @@map("bms_theatres")
+}
+
+model BmsWatchSubscription {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String
+  bmsTheatreId String   @map("bms_theatre_id") @db.Uuid
+  movieQuery   String?  @map("movie_query")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  theatre    BmsTheatre         @relation(fields: [bmsTheatreId], references: [id], onDelete: Cascade)
+  dispatches BmsAlertDispatch[]
+
+  @@index([email])
+  @@index([bmsTheatreId])
+  @@index([isActive, bmsTheatreId])
+  @@map("bms_watch_subscriptions")
+}
+
+model BmsAlertDispatch {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subscriptionId String   @map("subscription_id") @db.Uuid
+  dedupeKey      String   @unique @map("dedupe_key")
+  sentAt         DateTime @default(now()) @map("sent_at") @db.Timestamptz(6)
+
+  subscription BmsWatchSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId])
+  @@map("bms_alert_dispatches")
+}
+
+model BmsPollRun {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  startedAt       DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime? @map("finished_at") @db.Timestamptz(6)
+  status          String
+  httpStatus      Int?      @map("http_status")
+  theatresChecked Int       @default(0) @map("theatres_checked")
+  alertsSent      Int       @default(0) @map("alerts_sent")
+  errorMessage    String?   @map("error_message") @db.Text
+
+  @@index([startedAt(sort: Desc)])
+  @@map("bms_poll_runs")
+}

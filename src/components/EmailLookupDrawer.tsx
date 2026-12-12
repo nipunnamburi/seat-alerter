@@ -2,9 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Loader2, MailSearch, Search, Trash2, X } from "lucide-react";
-import type { TicketAlert } from "@/types/alert";
+import { PLATFORM_THEMES } from "@/lib/platform-theme";
+import type { PlatformId, TicketAlert } from "@/types/alert";
 
 interface EmailLookupDrawerProps {
+  platform?: PlatformId;
+  previewAlerts?: TicketAlert[];
   isOpen: boolean;
   onClose: () => void;
   lastEnteredEmail: string;
@@ -17,6 +20,8 @@ interface EmailLookupDrawerProps {
 }
 
 export function EmailLookupDrawer({
+  platform = "district",
+  previewAlerts,
   isOpen,
   onClose,
   lastEnteredEmail,
@@ -24,6 +29,7 @@ export function EmailLookupDrawer({
   refreshTrigger = 0,
   onDeleteAlert,
 }: EmailLookupDrawerProps) {
+  const theme = PLATFORM_THEMES[platform];
   const [lookupEmail, setLookupEmail] = useState("");
   const [alerts, setAlerts] = useState<TicketAlert[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -37,6 +43,14 @@ export function EmailLookupDrawer({
       setAlerts([]);
       setHasSearched(false);
       setLookupError(null);
+      return;
+    }
+
+    if (previewAlerts) {
+      setAlerts(previewAlerts.filter((a) => a.email.toLowerCase() === trimmed));
+      setHasSearched(true);
+      setLookupError(null);
+      setIsLoading(false);
       return;
     }
 
@@ -65,7 +79,7 @@ export function EmailLookupDrawer({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [previewAlerts]);
 
   useEffect(() => {
     if (isOpen && lastEnteredEmail && !lookupEmail) {
@@ -118,7 +132,7 @@ export function EmailLookupDrawer({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#27272a] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e11d48]/15 text-[#fb7185]">
+            <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${theme.countBadge}`}>
               <MailSearch className="h-4 w-4" />
             </div>
             <div>
@@ -159,7 +173,7 @@ export function EmailLookupDrawer({
               value={lookupEmail}
               onChange={(e) => setLookupEmail(e.target.value)}
               placeholder="e.g. you@example.com"
-              className="h-10 w-full rounded-xl border border-[#27272a] bg-[#121215] pl-9 pr-8 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#e11d48] focus:outline-none"
+              className={`h-10 w-full rounded-xl border border-[#27272a] bg-[#121215] pl-9 pr-8 text-xs text-zinc-100 placeholder:text-zinc-500 ${theme.inputFocus}`}
             />
             {lookupEmail && (
               <button
@@ -179,7 +193,7 @@ export function EmailLookupDrawer({
               <button
                 type="button"
                 onClick={() => setLookupEmail(lastEnteredEmail)}
-                className="rounded-md border border-[#e11d48]/35 bg-[#e11d48]/10 px-2 py-1 text-[11px] font-medium text-[#fda4af] hover:bg-[#e11d48]/20 transition-colors cursor-pointer"
+                className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${theme.outlineButton}`}
               >
                 Use my last entered email ({lastEnteredEmail})
               </button>
@@ -191,7 +205,7 @@ export function EmailLookupDrawer({
         <div className="flex-1 space-y-3 overflow-y-auto p-5">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-12 text-zinc-400">
-              <Loader2 className="mb-2 h-5 w-5 animate-spin text-[#fb7185]" />
+              <Loader2 className={`mb-2 h-5 w-5 animate-spin ${theme.accentText}`} />
               <p className="text-xs">Looking up your alerts...</p>
             </div>
           ) : lookupError ? (
@@ -240,7 +254,7 @@ export function EmailLookupDrawer({
                     <span
                       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                         isMonitoring
-                          ? "border border-[#e11d48]/35 bg-[#e11d48]/15 text-[#fda4af]"
+                          ? theme.statusPill
                           : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
                       }`}
                     >

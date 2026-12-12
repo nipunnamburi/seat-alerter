@@ -2,9 +2,11 @@
 
 import React from "react";
 import { ArrowUpRight, CheckCircle2, Mail, Ticket, X } from "lucide-react";
-import type { TicketAlert } from "@/types/alert";
+import { PLATFORM_THEMES } from "@/lib/platform-theme";
+import type { PlatformId, TicketAlert } from "@/types/alert";
 
 interface EmailPreviewModalProps {
+  platform?: PlatformId;
   isOpen: boolean;
   emailType: "confirmation" | "tickets-opened";
   alert: TicketAlert | null;
@@ -13,6 +15,7 @@ interface EmailPreviewModalProps {
 }
 
 export function EmailPreviewModal({
+  platform = "district",
   isOpen,
   emailType,
   alert,
@@ -20,6 +23,8 @@ export function EmailPreviewModal({
   onOpenLookupDrawer,
 }: EmailPreviewModalProps) {
   if (!isOpen || !alert) return null;
+
+  const theme = PLATFORM_THEMES[platform];
 
   const isConfirmation = emailType === "confirmation";
   const showtimes = alert.simulatedShowtimes || [
@@ -40,7 +45,7 @@ export function EmailPreviewModal({
         {/* Top Bar */}
         <div className="flex items-center justify-between border-b border-[#27272a] bg-[#09090b] px-5 py-3.5">
           <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-            <Mail className="h-3.5 w-3.5 text-[#fb7185]" />
+            <Mail className={`h-3.5 w-3.5 ${theme.accentText}`} />
             <span>
               {isConfirmation
                 ? "Email #1 Preview — Alert Confirmed"
@@ -84,7 +89,7 @@ export function EmailPreviewModal({
         {/* Email Body */}
         <div className="p-6">
           <div className="mb-4 flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#e11d48]/20 text-[#fb7185]">
+            <div className={`flex h-7 w-7 items-center justify-center rounded-md ${theme.countBadge}`}>
               <Ticket className="h-3.5 w-3.5" />
             </div>
             <span className="text-sm font-semibold text-zinc-100">
@@ -94,7 +99,7 @@ export function EmailPreviewModal({
 
           {isConfirmation ? (
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e11d48]/30 bg-[#e11d48]/10 px-2.5 py-1 text-[11px] font-medium text-[#fda4af]">
+              <div className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${theme.badgePill}`}>
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Alert Confirmed &amp; Monitoring
               </div>
@@ -135,7 +140,7 @@ export function EmailPreviewModal({
                     onClose();
                     onOpenLookupDrawer();
                   }}
-                  className="font-medium text-[#fb7185] underline underline-offset-2 hover:text-[#fda4af] cursor-pointer"
+                  className={`font-medium underline underline-offset-2 cursor-pointer ${theme.linkAccent}`}
                 >
                   Manage / Close Alerts
                 </button>{" "}
@@ -175,15 +180,12 @@ export function EmailPreviewModal({
 
               <div className="pt-1">
                 <a
-                  href={
-                    alert.districtUrl ||
-                    "https://www.district.in/movies?city=hyderabad"
-                  }
+                  href={alert.districtUrl || theme.bookingBaseUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 transition-colors"
                 >
-                  <span>Book on District</span>
+                  <span>{theme.bookingCtaLabel}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               </div>

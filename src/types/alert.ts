@@ -21,8 +21,11 @@ export type AlertStatus =
   | "Tickets Opened — Closed"
   | "Cancelled";
 
+export type PlatformId = "district" | "bookmyshow";
+
 export type TheatreLocality =
   | "ALL"
+  | "SIGNATURE"
   | "PVR"
   | "INOX"
   | "CINEPOLIS"
