@@ -59,6 +59,56 @@ export function EmailLookupDrawer({
     setHasSearched(true);
 
     try {
+      if (platform === "bookmyshow") {
+        const res = await fetch(
+          `/api/bms/alerts?email=${encodeURIComponent(trimmed)}`,
+          { cache: "no-store" }
+        );
+        const data = (await res.json()) as {
+          subscriptions?: {
+            id: string;
+            email: string;
+            bmsTheatreId: string;
+            movieQuery: string | null;
+            isActive: boolean;
+            createdAt: string;
+            lastDispatchedAt: string | null;
+            theatre: {
+              id: string;
+              name: string;
+              bmsVenueCode: string;
+              areaOrLocality: string | null;
+              sourceUrl: string | null;
+            };
+          }[];
+          error?: string;
+        };
+
+        if (!res.ok) {
+          setLookupError(data.error || "Unable to fetch BookMyShow alerts.");
+          setAlerts([]);
+        } else {
+          const mapped: TicketAlert[] = (data.subscriptions ?? []).map((s) => ({
+            id: s.id,
+            movieId: s.movieQuery || "any-movie",
+            movieTitle: s.movieQuery || "Any New Release",
+            theatreIds: [s.bmsTheatreId],
+            theatreNames: [s.theatre.name],
+            theatreName: s.theatre.name,
+            dateISO: new Date(s.createdAt).toISOString().slice(0, 10),
+            dateLabel: s.theatre.areaOrLocality || "Hyderabad",
+            email: s.email,
+            status: s.lastDispatchedAt ? "Tickets Opened — Closed" : "Monitoring",
+            districtUrl:
+              s.theatre.sourceUrl || "https://in.bookmyshow.com/hyderabad/cinemas",
+            createdAt: s.createdAt,
+            triggeredAt: s.lastDispatchedAt,
+          }));
+          setAlerts(mapped);
+        }
+        return;
+      }
+
       const res = await fetch(
         `/api/alerts?email=${encodeURIComponent(trimmed)}`,
         { cache: "no-store" }
@@ -79,7 +129,7 @@ export function EmailLookupDrawer({
     } finally {
       setIsLoading(false);
     }
-  }, [previewAlerts]);
+  }, [platform, previewAlerts]);
 
   useEffect(() => {
     if (isOpen && lastEnteredEmail && !lookupEmail) {

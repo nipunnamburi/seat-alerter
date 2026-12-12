@@ -23,10 +23,15 @@ import {
   formatTheatreSelectionSummary,
 } from "@/data/district-theatres";
 import { PLATFORM_THEMES } from "@/lib/platform-theme";
+import {
+  mapBmsApiTheatresToOptions,
+  type BmsApiTheatreRow,
+} from "@/lib/providers/bookmyshow/theatre-mapper";
 import type {
   MovieDataSource,
   MovieOption,
   PlatformId,
+  TheatreOption,
   TicketAlert,
 } from "@/types/alert";
 
@@ -47,6 +52,10 @@ function formatPreviewDateLabel(iso: string): string {
   }).format(parsed);
 }
 
+function stripTrailingLanguage(title: string): string {
+  return title.replace(/\s*\([^()]+\)\s*$/, "").trim();
+}
+
 interface SeatAlerterPageProps {
   platform: PlatformId;
 }
@@ -55,7 +64,10 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
   const theme = PLATFORM_THEMES[platform];
   const isBookMyShow = platform === "bookmyshow";
 
-  const theatres = isBookMyShow ? BOOKMYSHOW_THEATRES : DISTRICT_THEATRES;
+  const [bmsTheatres, setBmsTheatres] = useState<TheatreOption[]>(
+    BOOKMYSHOW_THEATRES
+  );
+  const theatres = isBookMyShow ? bmsTheatres : DISTRICT_THEATRES;
   const localities = isBookMyShow ? BOOKMYSHOW_LOCALITIES : THEATRE_LOCALITIES;
   const anyTheatreOption = isBookMyShow
     ? BMS_ANY_THEATRE_OPTION
@@ -73,7 +85,6 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
   ]);
   const [activeCreatedAlert, setActiveCreatedAlert] =
     useState<TicketAlert | null>(null);
-  const [bmsPreviewAlerts, setBmsPreviewAlerts] = useState<TicketAlert[]>([]);
   const [lastEnteredEmail, setLastEnteredEmail] = useState<string>("");
   const [manageTokenParam, setManageTokenParam] = useState<string | undefined>(
     undefined
@@ -101,6 +112,22 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
     variant: "success" | "error";
   } | null>(null);
 
+  const fetchBmsTheatres = useCallback(async () => {
+    if (!isBookMyShow) return;
+    try {
+      const res = await fetch("/api/bms/theatres?limit=100", {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { theatres?: BmsApiTheatreRow[] };
+      if (Array.isArray(data.theatres) && data.theatres.length > 0) {
+        setBmsTheatres(mapBmsApiTheatresToOptions(data.theatres));
+      }
+    } catch {
+      // Keep fallback BookMyShow theatre catalog if DB isn't migrated yet
+    }
+  }, [isBookMyShow]);
+
   const fetchLiveMovies = useCallback(async () => {
     try {
       const res = await fetch("/api/movies", { cache: "no-store" });
@@ -127,10 +154,9 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
     setIsRefreshingMovies(true);
     try {
       if (isBookMyShow) {
-        await fetchLiveMovies();
+        await Promise.all([fetchLiveMovies(), fetchBmsTheatres()]);
         setToast({
-          message:
-            "Movies refreshed (BookMyShow backend sync will be connected next).",
+          message: "Refreshed Hyderabad releases and BookMyShow theatres.",
           variant: "success",
         });
         return;
@@ -181,12 +207,15 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
   // Fetch on mount + automatic revalidation on window focus
   useEffect(() => {
     void fetchLiveMovies();
+    if (isBookMyShow) {
+      void fetchBmsTheatres();
+    }
     const handleFocus = () => {
       void fetchLiveMovies();
     };
     window.addEventListener("focus", handleFocus);
     return () => window.removeEventListener("focus", handleFocus);
-  }, [fetchLiveMovies]);
+  }, [fetchBmsTheatres, fetchLiveMovies, isBookMyShow]);
 
   // Support one-click "Manage / Close Alert" links from Email #1 (?manageEmail=...&token=...)
   useEffect(() => {
@@ -243,8 +272,33 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
     setIsSubmitting(true);
     try {
       if (isBookMyShow) {
-        const previewAlert: TicketAlert = {
-          id: `bms-preview-${Date.now()}`,
+        const res = await fetch("/api/bms/alerts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: payload.email,
+            bmsTheatreIds: payload.theatreIds,
+            movieQuery: stripTrailingLanguage(payload.movieTitle),
+          }),
+        });
+
+        const data = (await res.json()) as {
+          subscription?: { id: string; email: string; createdAt: string };
+          subscriptionsCount?: number;
+          created?: boolean;
+          error?: string;
+        };
+
+        if (!res.ok || !data.subscription) {
+          setToast({
+            message: data.error || "Failed to create BookMyShow alert.",
+            variant: "error",
+          });
+          return;
+        }
+
+        const createdAlert: TicketAlert = {
+          id: data.subscription.id,
           movieId: payload.movieId,
           movieTitle: payload.movieTitle,
           theatreIds: payload.theatreIds,
@@ -255,16 +309,19 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
           email: payload.email,
           status: "Monitoring",
           districtUrl: theme.bookingBaseUrl,
-          createdAt: new Date().toISOString(),
+          createdAt: data.subscription.createdAt,
         };
 
-        setActiveCreatedAlert(previewAlert);
-        setBmsPreviewAlerts((prev) => [previewAlert, ...prev]);
-        setLastEnteredEmail(previewAlert.email);
-        setSessionAlertCount((c) => c + 1);
+        setActiveCreatedAlert(createdAlert);
+        setLastEnteredEmail(createdAlert.email);
+        if (data.created) {
+          setSessionAlertCount((c) => c + (data.subscriptionsCount ?? 1));
+        }
         setDrawerRefreshTrigger((n) => n + 1);
         setToast({
-          message: `UI Preview: Alert set for ${previewAlert.movieTitle} (BookMyShow backend coming next).`,
+          message: data.created
+            ? `BookMyShow alert active for ${createdAlert.movieTitle}!`
+            : `BookMyShow alert already active for ${createdAlert.movieTitle}.`,
           variant: "success",
         });
         return;
@@ -334,9 +391,6 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
           ],
         };
         setActiveCreatedAlert(triggeredAlert);
-        setBmsPreviewAlerts((prev) =>
-          prev.map((a) => (a.id === triggeredAlert.id ? triggeredAlert : a))
-        );
         setDrawerRefreshTrigger((n) => n + 1);
         setEmailPreviewState({
           isOpen: true,
@@ -393,20 +447,10 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
     auth: { email?: string; manageToken?: string }
   ): Promise<boolean> => {
     try {
-      if (isBookMyShow) {
-        setBmsPreviewAlerts((prev) => prev.filter((a) => a.id !== id));
-        if (activeCreatedAlert?.id === id) {
-          setActiveCreatedAlert(null);
-        }
-        setSessionAlertCount((c) => Math.max(0, c - 1));
-        setToast({
-          message: "Preview alert closed and removed.",
-          variant: "success",
-        });
-        return true;
-      }
-
-      const res = await fetch(`/api/alerts/${id}`, {
+      const endpoint = isBookMyShow
+        ? `/api/bms/alerts/${id}`
+        : `/api/alerts/${id}`;
+      const res = await fetch(endpoint, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(auth),
@@ -425,7 +469,9 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
         setActiveCreatedAlert(null);
       }
       setSessionAlertCount((c) => Math.max(0, c - 1));
-      void fetchLiveMovies();
+      if (!isBookMyShow) {
+        void fetchLiveMovies();
+      }
       setToast({
         message: "Alert closed and removed.",
         variant: "success",
@@ -536,7 +582,6 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
       {/* Email Lookup & Close Alert Drawer */}
       <EmailLookupDrawer
         platform={platform}
-        previewAlerts={isBookMyShow ? bmsPreviewAlerts : undefined}
         isOpen={isLookupDrawerOpen}
         onClose={() => setIsLookupDrawerOpen(false)}
         lastEnteredEmail={lastEnteredEmail}

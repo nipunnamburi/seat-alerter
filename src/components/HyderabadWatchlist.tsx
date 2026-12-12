@@ -69,7 +69,7 @@ export function HyderabadWatchlist({
             </h2>
             <span className="font-mono-num rounded border border-[#27272a] bg-[#121215] px-1.5 py-0.5 text-[10px] text-zinc-400">
               {platform === "bookmyshow"
-                ? "BookMyShow UI Preview"
+                ? "BookMyShow Hyderabad"
                 : SOURCE_LABELS[dataSource]}
             </span>
           </div>
