@@ -1,60 +1,115 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { mapBmsAlertToDTO } from "@/lib/bms-alert-mapper";
 import { prisma } from "@/lib/prisma";
+import { invalidateBmsMoviesCache } from "@/lib/providers/bookmyshow/movies";
 
-const deleteBodySchema = z.object({
-  email: z.string().trim().toLowerCase().email("Valid email address is required"),
-});
+const authSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email().optional(),
+    manageToken: z.string().min(1).optional(),
+  })
+  .refine((data) => Boolean(data.email || data.manageToken), {
+    message: "Either email or manageToken is required to close an alert",
+  });
 
-export async function DELETE(
+async function handleCloseBmsAlert(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await context.params;
-    if (!z.string().uuid().safeParse(id).success) {
-      return NextResponse.json(
-        { error: "Invalid subscription ID" },
-        { status: 400 }
-      );
+    const queryEmail = request.nextUrl.searchParams.get("email") ?? undefined;
+    const queryToken = request.nextUrl.searchParams.get("token") ?? undefined;
+
+    let bodyData: { email?: string; manageToken?: string } = {};
+    try {
+      const text = await request.text();
+      if (text) {
+        bodyData = JSON.parse(text) as { email?: string; manageToken?: string };
+      }
+    } catch {
+      bodyData = {};
     }
 
-    const body = await request.json().catch(() => ({}));
-    const parsed = deleteBodySchema.safeParse(body);
+    const parsed = authSchema.safeParse({
+      email: bodyData.email ?? queryEmail,
+      manageToken: bodyData.manageToken ?? queryToken,
+    });
+
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Email is required to close alert" },
+        { error: parsed.error.issues[0]?.message || "Unauthorized" },
         { status: 400 }
       );
     }
 
-    const existing = await prisma.bmsWatchSubscription.findFirst({
-      where: {
-        id,
-        email: parsed.data.email,
-        isActive: true,
-      },
-      select: { id: true },
-    });
-
+    const existing = await prisma.bmsAlert.findUnique({ where: { id } });
     if (!existing) {
+      return NextResponse.json({ error: "Alert not found" }, { status: 404 });
+    }
+
+    const tokenMatches =
+      parsed.data.manageToken &&
+      existing.manageToken === parsed.data.manageToken;
+
+    if (!tokenMatches) {
       return NextResponse.json(
-        { error: "BookMyShow alert not found for this email" },
-        { status: 404 }
+        { error: "Forbidden: valid manageToken is required to cancel this alert" },
+        { status: 403 }
       );
     }
 
-    await prisma.bmsWatchSubscription.update({
-      where: { id: existing.id },
-      data: { isActive: false },
+    await prisma.bmsAlert.deleteMany({
+      where: {
+        id: { not: existing.id },
+        email: existing.email,
+        movieId: existing.movieId,
+        theatreKey: existing.theatreKey,
+        targetDate: existing.targetDate,
+        status: "CANCELLED",
+      },
     });
 
-    return NextResponse.json({ success: true });
+    const updated = await prisma.bmsAlert.update({
+      where: { id: existing.id },
+      data: { status: "CANCELLED" },
+    });
+
+    if (existing.status === "MONITORING") {
+      await prisma.bmsCachedMovie.updateMany({
+        where: {
+          bmsSlug: existing.movieId,
+          activeAlertCount: { gt: 0 },
+        },
+        data: { activeAlertCount: { decrement: 1 } },
+      });
+      await invalidateBmsMoviesCache();
+    }
+
+    return NextResponse.json({
+      success: true,
+      alert: mapBmsAlertToDTO(updated),
+    });
   } catch (error) {
-    console.error("DELETE /api/bms/alerts/[id] error:", error);
+    console.error("Close BookMyShow alert error:", error);
     return NextResponse.json(
       { error: "Failed to close BookMyShow alert" },
       { status: 500 }
     );
   }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  return handleCloseBmsAlert(request, context);
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  return handleCloseBmsAlert(request, context);
 }

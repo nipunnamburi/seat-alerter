@@ -13,6 +13,7 @@ import {
 } from "@/lib/movies/rank-movies";
 import { prisma } from "@/lib/prisma";
 import { getDistrictHashKey, redis } from "@/lib/redis";
+import { isScraperApiPaused, isScraperApiUrl } from "@/lib/scraper-api";
 import type { MovieDataSource, MovieOption, TheatreOption } from "@/types/alert";
 
 export const HYD_MOVIES_RANKED_KEY = "hyd_movies_ranked";
@@ -241,11 +242,24 @@ function buildDistrictHeaders(): Record<string, string> {
 let cachedProxyDispatcherUrl: string | null = null;
 let cachedProxyDispatcher: unknown = null;
 
+function getActiveDistrictProxyConfig(): {
+  proxyUrl: string | undefined;
+  scraperApiKey: string | undefined;
+} {
+  const paused = isScraperApiPaused();
+  const rawProxyUrl = process.env.DISTRICT_PROXY_URL?.trim();
+  const proxyUrl =
+    paused && isScraperApiUrl(rawProxyUrl) ? undefined : rawProxyUrl;
+  const scraperApiKey = paused
+    ? undefined
+    : process.env.SCRAPER_API_KEY?.trim();
+
+  return { proxyUrl, scraperApiKey };
+}
+
 function hasDistrictProxyConfigured(): boolean {
-  return Boolean(
-    process.env.DISTRICT_PROXY_URL?.trim() ||
-      process.env.SCRAPER_API_KEY?.trim()
-  );
+  const { proxyUrl, scraperApiKey } = getActiveDistrictProxyConfig();
+  return Boolean(proxyUrl || scraperApiKey);
 }
 
 /**
@@ -253,8 +267,7 @@ function hasDistrictProxyConfigured(): boolean {
  * or via an HTTP/HTTPS forward proxy (`http://user:pass@host:port`) using undici's ProxyAgent.
  */
 async function fetchDistrictPage(url: string): Promise<Response> {
-  const proxyUrl = process.env.DISTRICT_PROXY_URL?.trim();
-  const scraperApiKey = process.env.SCRAPER_API_KEY?.trim();
+  const { proxyUrl, scraperApiKey } = getActiveDistrictProxyConfig();
 
   if (proxyUrl) {
     if (proxyUrl.includes("{url}")) {

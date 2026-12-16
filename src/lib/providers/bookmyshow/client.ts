@@ -7,6 +7,7 @@ import type {
   BmsFetchResult,
   BmsTheatreRecord,
 } from "@/lib/providers/bookmyshow/types";
+import { isScraperApiPaused, isScraperApiUrl } from "@/lib/scraper-api";
 
 const BMS_BASE_URL = "https://in.bookmyshow.com";
 const BMS_REFERER_URL = `${BMS_BASE_URL}/hyderabad/cinemas`;
@@ -97,8 +98,12 @@ function buildTargetUrl(
   )}/cinema-hyd-${encodeURIComponent(theatre.bmsVenueCode)}-MT/${showDateYYYYMMDD}`;
 }
 
-async function performFetchOnce(targetUrl: string): Promise<Response> {
-  const proxyUrl = process.env.BMS_SCRAPER_PROXY_URL?.trim();
+export async function performBmsFetch(targetUrl: string): Promise<Response> {
+  const rawProxyUrl = process.env.BMS_SCRAPER_PROXY_URL?.trim();
+  const proxyUrl =
+    isScraperApiPaused() && isScraperApiUrl(rawProxyUrl)
+      ? undefined
+      : rawProxyUrl;
 
   if (proxyUrl) {
     if (proxyUrl.includes("{url}")) {
@@ -167,7 +172,7 @@ export async function fetchBmsShowsForTheatre(
 
   for (let attempt = 0; attempt <= MAX_TRANSIENT_RETRIES; attempt++) {
     try {
-      const response = await performFetchOnce(targetUrl);
+      const response = await performBmsFetch(targetUrl);
       lastHttpStatus = response.status;
       const body = await response.text();
 
@@ -221,7 +226,7 @@ export async function fetchBmsHyderabadDirectory(): Promise<
   | { status: "error"; httpStatus?: number; reason: string }
 > {
   try {
-    const response = await performFetchOnce(BMS_REFERER_URL);
+    const response = await performBmsFetch(BMS_REFERER_URL);
     const body = await response.text();
     const blockCheck = detectBlockedResponse(response.status, body);
     if (blockCheck.blocked) {

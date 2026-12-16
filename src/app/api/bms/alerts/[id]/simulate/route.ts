@@ -1,11 +1,23 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 import { BmsTicketsOpenedEmail } from "@/emails/BmsTicketsOpenedEmail";
 import { formatDateISOToLabel } from "@/lib/alert-mapper";
+import { mapBmsAlertToDTO } from "@/lib/bms-alert-mapper";
 import { sendSingleEmail } from "@/lib/mailer";
 import { prisma } from "@/lib/prisma";
-import type { TicketAlert } from "@/types/alert";
+import { redis } from "@/lib/redis";
+
+const BMS_EXPLORE_MOVIES_URL =
+  "https://in.bookmyshow.com/explore/movies-hyderabad";
+
+async function acquireBmsAlertSentLock(alertId: string): Promise<boolean> {
+  if (!redis) return true;
+  const result = await redis.set(`bms_alert_sent:${alertId}`, "1", {
+    nx: true,
+    ex: 259200,
+  });
+  return result === "OK";
+}
 
 export async function POST(
   _request: NextRequest,
@@ -20,29 +32,12 @@ export async function POST(
 
   try {
     const { id } = await context.params;
-    if (!z.string().uuid().safeParse(id).success) {
-      return NextResponse.json(
-        { error: "Invalid BookMyShow subscription ID" },
-        { status: 400 }
-      );
+    const alert = await prisma.bmsAlert.findUnique({ where: { id } });
+
+    if (!alert) {
+      return NextResponse.json({ error: "Alert not found" }, { status: 404 });
     }
 
-    const subscription = await prisma.bmsWatchSubscription.findUnique({
-      where: { id },
-      include: { theatre: true },
-    });
-
-    if (!subscription) {
-      return NextResponse.json(
-        { error: "BookMyShow alert not found" },
-        { status: 404 }
-      );
-    }
-
-    const showDateISO =
-      subscription.targetDate || new Date().toISOString().slice(0, 10);
-    const showDateLabel = formatDateISOToLabel(showDateISO);
-    const movieTitle = subscription.movieQuery || "Upcoming Feature";
     const showtimes = [
       "07:15 AM",
       "11:00 AM",
@@ -50,59 +45,71 @@ export async function POST(
       "06:30 PM",
       "10:15 PM",
     ];
-    const bookingUrl =
-      subscription.theatre.sourceUrl ||
-      "https://in.bookmyshow.com/hyderabad/cinemas";
+    const targetDateLabel = formatDateISOToLabel(alert.targetDate);
+    const theatreName = alert.theatreNames[0] || "Hyderabad Theatres";
 
-    const simDedupeKey = crypto
-      .createHash("sha256")
-      .update(`sim|${subscription.id}|${showDateISO}`)
-      .digest("hex");
+    let emailSent = false;
+    let emailProvider: string | undefined;
+    let emailError: string | undefined;
 
-    const mailResult = await sendSingleEmail({
-      to: subscription.email,
-      subject: `[BookMyShow] Tickets Just Opened: ${movieTitle} at ${subscription.theatre.name} (${showDateLabel})`,
-      react: BmsTicketsOpenedEmail({
-        theatreName: subscription.theatre.name,
-        areaOrLocality: subscription.theatre.areaOrLocality,
-        movieTitle,
-        showDateLabel,
-        showTimes: showtimes,
-        format: "4K Laser • Dolby Atmos",
-        bookingUrl,
-      }),
-    });
+    const lockAcquired = await acquireBmsAlertSentLock(alert.id);
+    if (lockAcquired) {
+      const mailResult = await sendSingleEmail({
+        to: alert.email,
+        subject: `[BookMyShow] Tickets Just Opened: ${alert.movieTitle} (${targetDateLabel})!`,
+        react: BmsTicketsOpenedEmail({
+          theatreName,
+          movieTitle: alert.movieTitle,
+          showDateLabel: targetDateLabel,
+          showTimes: showtimes,
+          format: "4K Laser • Dolby Atmos",
+          bookingUrl: BMS_EXPLORE_MOVIES_URL,
+        }),
+      });
+      emailSent = mailResult.sent;
+      emailProvider = mailResult.provider;
+      emailError = mailResult.error;
 
-    if (mailResult.sent) {
-      await prisma.$executeRaw`
-        INSERT INTO bms_alert_dispatches (subscription_id, dedupe_key)
-        VALUES (${subscription.id}::uuid, ${simDedupeKey})
-        ON CONFLICT (dedupe_key) DO NOTHING
-      `;
+      if (mailResult.sent) {
+        const simDedupeKey = crypto
+          .createHash("sha256")
+          .update(`sim|${alert.id}|${alert.targetDate}`)
+          .digest("hex");
+        await prisma.$executeRaw`
+          INSERT INTO bms_alert_dispatches (bms_alert_id, dedupe_key)
+          VALUES (${alert.id}, ${simDedupeKey})
+          ON CONFLICT (dedupe_key) DO NOTHING
+        `;
+      }
     }
 
-    const dto: TicketAlert = {
-      id: subscription.id,
-      movieId: movieTitle,
-      movieTitle,
-      theatreIds: [subscription.bmsTheatreId],
-      theatreNames: [subscription.theatre.name],
-      theatreName: subscription.theatre.name,
-      dateISO: showDateISO,
-      dateLabel: showDateLabel,
-      email: subscription.email,
-      status: "Tickets Opened — Closed",
-      districtUrl: bookingUrl,
-      createdAt: subscription.createdAt.toISOString(),
-      triggeredAt: new Date().toISOString(),
-      simulatedShowtimes: showtimes,
-    };
+    await prisma.bmsAlert.deleteMany({
+      where: {
+        id: { not: alert.id },
+        email: alert.email,
+        movieId: alert.movieId,
+        theatreKey: alert.theatreKey,
+        targetDate: alert.targetDate,
+        status: "TRIGGERED_CLOSED",
+      },
+    });
+
+    const updated = await prisma.bmsAlert.update({
+      where: { id: alert.id },
+      data: {
+        status: "TRIGGERED_CLOSED",
+        triggeredAt: new Date(),
+      },
+    });
+
+    const dto = mapBmsAlertToDTO(updated, showtimes);
+    dto.districtUrl = BMS_EXPLORE_MOVIES_URL;
 
     return NextResponse.json({
       alert: dto,
-      emailSent: mailResult.sent,
-      emailProvider: mailResult.provider,
-      emailError: mailResult.error,
+      emailSent,
+      emailProvider,
+      emailError,
     });
   } catch (error) {
     console.error("POST /api/bms/alerts/[id]/simulate error:", error);

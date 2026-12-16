@@ -16,7 +16,8 @@ interface HyderabadWatchlistProps {
 }
 
 const SOURCE_LABELS: Record<MovieDataSource, string> = {
-  DISTRICT_LIVE: "District Live",
+  DISTRICT_LIVE: "Live Feed",
+  BMS_LIVE: "Live Feed",
   APIFY_DISTRICT: "District (Apify)",
   TMDB_INDIA_FALLBACK: "TMDB India Backup",
   REDIS_CACHE: "Cached Feed",
@@ -68,9 +69,7 @@ export function HyderabadWatchlist({
               Hyderabad Movies &amp; Watchlist
             </h2>
             <span className="font-mono-num rounded border border-[#27272a] bg-[#121215] px-1.5 py-0.5 text-[10px] text-zinc-400">
-              {platform === "bookmyshow"
-                ? "BookMyShow Hyderabad"
-                : SOURCE_LABELS[dataSource]}
+              {SOURCE_LABELS[dataSource]}
             </span>
           </div>
           <p className="mt-0.5 text-xs text-zinc-500">

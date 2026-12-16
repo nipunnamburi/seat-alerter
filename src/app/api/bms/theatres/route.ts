@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     const parsedLimit = Number.parseInt(searchParams.get("limit") ?? "30", 10);
     const limit =
       Number.isFinite(parsedLimit) && parsedLimit > 0
-        ? Math.min(parsedLimit, 100)
+        ? Math.min(parsedLimit, 200)
         : 30;
 
     const where: Prisma.BmsTheatreWhereInput = {
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
       prisma.bmsTheatre.count({ where }),
       prisma.bmsTheatre.findMany({
         where,
-        orderBy: [{ name: "asc" }],
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
         skip: (page - 1) * limit,
         take: limit,
         select: {
@@ -50,6 +50,12 @@ export async function GET(request: NextRequest) {
           name: true,
           normalizedName: true,
           areaOrLocality: true,
+          locality: true,
+          localityLabel: true,
+          venueType: true,
+          sortOrder: true,
+          formatTags: true,
+          keywords: true,
           latitude: true,
           longitude: true,
           sourceUrl: true,

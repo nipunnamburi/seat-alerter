@@ -77,8 +77,64 @@ model CachedMovie {
 }
 
 // =============================================================================
-// Isolated BookMyShow (BMS) Pipeline Models
+// Isolated BookMyShow (BMS) Pipeline Models (Replicating District Table Format)
 // =============================================================================
+
+enum BmsAlertStatus {
+  MONITORING
+  TRIGGERED_CLOSED
+  CANCELLED
+}
+
+enum BmsMovieBookingStatus {
+  COMING_SOON
+  BOOKINGS_OPEN
+  LIMITED_SHOWS
+}
+
+model BmsAlert {
+  id           String         @id @default(cuid())
+  email        String
+  movieId      String         @map("movie_id")
+  movieTitle   String         @map("movie_title")
+  theatreIds   String[]       @map("theatre_ids")
+  theatreNames String[]       @map("theatre_names")
+  theatreKey   String         @default("") @map("theatre_key")
+  targetDate   String         @map("target_date")
+  status       BmsAlertStatus @default(MONITORING)
+  manageToken  String         @unique @default(cuid()) @map("manage_token")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  triggeredAt  DateTime?      @map("triggered_at") @db.Timestamptz(6)
+
+  dispatches BmsAlertDispatch[]
+
+  @@unique([email, movieId, theatreKey, targetDate, status])
+  @@index([email])
+  @@index([status, movieId, targetDate])
+  @@map("bms_alerts")
+}
+
+model BmsCachedMovie {
+  id               String                @id @default(cuid())
+  bmsSlug          String                @unique @map("bms_slug")
+  bmsUrl           String                @default("https://in.bookmyshow.com/explore/movies-hyderabad") @map("bms_url")
+  title            String
+  language         String
+  posterUrl        String?               @map("poster_url")
+  releaseDate      DateTime?             @map("release_date") @db.Timestamptz(6)
+  bookingStatus    BmsMovieBookingStatus @default(COMING_SOON) @map("booking_status")
+  firstSeenAt      DateTime              @default(now()) @map("first_seen_at") @db.Timestamptz(6)
+  lastUpdatedAt    DateTime              @updatedAt @map("last_updated_at") @db.Timestamptz(6)
+  isNewArrival     Boolean               @default(true) @map("is_new_arrival")
+  activeAlertCount Int                   @default(0) @map("active_alert_count")
+  releaseLabel     String                @default("") @map("release_label")
+  posterGradient   String                @default("from-zinc-900 via-zinc-900 to-zinc-950") @map("poster_gradient")
+
+  @@index([firstSeenAt])
+  @@index([bookingStatus, lastUpdatedAt])
+  @@index([releaseDate])
+  @@map("bms_cached_movies")
+}
 
 model BmsTheatre {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -86,6 +142,12 @@ model BmsTheatre {
   name           String
   normalizedName String    @map("normalized_name")
   areaOrLocality String?   @map("area_or_locality")
+  locality       String    @default("SINGLE_SCREEN")
+  localityLabel  String    @default("Single Screens & Iconic 70MM Theatres") @map("locality_label")
+  venueType      String    @default("SINGLE_SCREEN") @map("venue_type")
+  sortOrder      Int       @default(0) @map("sort_order")
+  formatTags     String[]  @default([]) @map("format_tags")
+  keywords       String[]  @default([])
   latitude       Float?
   longitude      Float?
   sourceUrl      String?   @map("source_url")
@@ -97,6 +159,7 @@ model BmsTheatre {
   subscriptions BmsWatchSubscription[]
 
   @@index([isActive, areaOrLocality])
+  @@index([locality, sortOrder])
   @@index([normalizedName])
   @@map("bms_theatres")
 }
@@ -121,13 +184,16 @@ model BmsWatchSubscription {
 
 model BmsAlertDispatch {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  subscriptionId String   @map("subscription_id") @db.Uuid
+  subscriptionId String?  @map("subscription_id") @db.Uuid
+  bmsAlertId     String?  @map("bms_alert_id")
   dedupeKey      String   @unique @map("dedupe_key")
   sentAt         DateTime @default(now()) @map("sent_at") @db.Timestamptz(6)
 
-  subscription BmsWatchSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscription BmsWatchSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  bmsAlert     BmsAlert?             @relation(fields: [bmsAlertId], references: [id], onDelete: Cascade)
 
   @@index([subscriptionId])
+  @@index([bmsAlertId])
   @@map("bms_alert_dispatches")
 }
 

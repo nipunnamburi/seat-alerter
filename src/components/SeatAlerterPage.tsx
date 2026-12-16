@@ -20,7 +20,6 @@ import {
   ANY_THEATRE_OPTION,
   DISTRICT_THEATRES,
   THEATRE_LOCALITIES,
-  formatTheatreSelectionSummary,
 } from "@/data/district-theatres";
 import { PLATFORM_THEMES } from "@/lib/platform-theme";
 import {
@@ -42,20 +41,6 @@ function slugifyTitle(title: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
-function formatPreviewDateLabel(iso: string): string {
-  const parsed = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  }).format(parsed);
-}
-
-function stripTrailingLanguage(title: string): string {
-  return title.replace(/\s*\([^()]+\)\s*$/, "").trim();
-}
-
 interface SeatAlerterPageProps {
   platform: PlatformId;
 }
@@ -63,6 +48,12 @@ interface SeatAlerterPageProps {
 export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
   const theme = PLATFORM_THEMES[platform];
   const isBookMyShow = platform === "bookmyshow";
+
+  const moviesEndpoint = isBookMyShow ? "/api/bms/movies" : "/api/movies";
+  const moviesSyncEndpoint = isBookMyShow
+    ? "/api/bms/movies/sync"
+    : "/api/movies/sync";
+  const alertsEndpoint = isBookMyShow ? "/api/bms/alerts" : "/api/alerts";
 
   const [bmsTheatres, setBmsTheatres] = useState<TheatreOption[]>(
     BOOKMYSHOW_THEATRES
@@ -115,7 +106,7 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
   const fetchBmsTheatres = useCallback(async () => {
     if (!isBookMyShow) return;
     try {
-      const res = await fetch("/api/bms/theatres?limit=100", {
+      const res = await fetch("/api/bms/theatres?limit=200", {
         cache: "no-store",
       });
       if (!res.ok) return;
@@ -124,13 +115,13 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
         setBmsTheatres(mapBmsApiTheatresToOptions(data.theatres));
       }
     } catch {
-      // Keep fallback BookMyShow theatre catalog if DB isn't migrated yet
+      // Keep static fallback if DB hasn't been migrated yet
     }
   }, [isBookMyShow]);
 
   const fetchLiveMovies = useCallback(async () => {
     try {
-      const res = await fetch("/api/movies", { cache: "no-store" });
+      const res = await fetch(moviesEndpoint, { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as {
         movies?: MovieOption[];
@@ -148,21 +139,12 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
     } finally {
       setIsLoadingMovies(false);
     }
-  }, [hasUserPickedMovie]);
+  }, [hasUserPickedMovie, moviesEndpoint]);
 
   const handleForceSyncMovies = async () => {
     setIsRefreshingMovies(true);
     try {
-      if (isBookMyShow) {
-        await Promise.all([fetchLiveMovies(), fetchBmsTheatres()]);
-        setToast({
-          message: "Refreshed Hyderabad releases and BookMyShow theatres.",
-          variant: "success",
-        });
-        return;
-      }
-
-      const res = await fetch("/api/movies/sync", { method: "POST" });
+      const res = await fetch(moviesSyncEndpoint, { method: "POST" });
       const data = (await res.json()) as {
         movies?: MovieOption[];
         source?: MovieDataSource;
@@ -185,6 +167,10 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
         if (!hasUserPickedMovie && data.movies.length > 0) {
           setSelectedMovieId(data.movies[0].id);
         }
+      }
+
+      if (isBookMyShow) {
+        void fetchBmsTheatres();
       }
 
       setToast({
@@ -271,70 +257,7 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
   const handleCreateAlert = async (payload: CreateAlertPayload) => {
     setIsSubmitting(true);
     try {
-      if (isBookMyShow) {
-        const res = await fetch("/api/bms/alerts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: payload.email,
-            bmsTheatreIds: payload.theatreIds,
-            movieQuery: stripTrailingLanguage(payload.movieTitle),
-            targetDate: payload.targetDate,
-          }),
-        });
-
-        const data = (await res.json()) as {
-          subscription?: { id: string; email: string; createdAt: string };
-          subscriptionsCount?: number;
-          created?: boolean;
-          emailSent?: boolean;
-          emailError?: string;
-          error?: string;
-        };
-
-        if (!res.ok || !data.subscription) {
-          setToast({
-            message: data.error || "Failed to create BookMyShow alert.",
-            variant: "error",
-          });
-          return;
-        }
-
-        const createdAlert: TicketAlert = {
-          id: data.subscription.id,
-          movieId: payload.movieId,
-          movieTitle: payload.movieTitle,
-          theatreIds: payload.theatreIds,
-          theatreNames: payload.theatreNames,
-          theatreName: formatTheatreSelectionSummary(payload.theatreNames),
-          dateISO: payload.targetDate,
-          dateLabel: formatPreviewDateLabel(payload.targetDate),
-          email: payload.email,
-          status: "Monitoring",
-          districtUrl: theme.bookingBaseUrl,
-          createdAt: data.subscription.createdAt,
-        };
-
-        setActiveCreatedAlert(createdAlert);
-        setLastEnteredEmail(createdAlert.email);
-        if (data.created) {
-          setSessionAlertCount((c) => c + (data.subscriptionsCount ?? 1));
-        }
-        setDrawerRefreshTrigger((n) => n + 1);
-        setToast({
-          message: !data.created
-            ? `BookMyShow alert already active for ${createdAlert.movieTitle}.`
-            : data.emailSent
-              ? `BookMyShow alert active for ${createdAlert.movieTitle}! Confirmation email sent.`
-              : `BookMyShow alert saved for ${createdAlert.movieTitle}${
-                  data.emailError ? ` (${data.emailError})` : "."
-                }`,
-          variant: "success",
-        });
-        return;
-      }
-
-      const res = await fetch("/api/alerts", {
+      const res = await fetch(alertsEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -384,11 +307,7 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
   const handleSimulateTicketsOpening = async (targetAlert: TicketAlert) => {
     setIsSimulating(true);
     try {
-      const endpoint = isBookMyShow
-        ? `/api/bms/alerts/${targetAlert.id}/simulate`
-        : `/api/alerts/${targetAlert.id}/simulate`;
-
-      const res = await fetch(endpoint, {
+      const res = await fetch(`${alertsEndpoint}/${targetAlert.id}/simulate`, {
         method: "POST",
       });
 
@@ -396,7 +315,6 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
         alert?: TicketAlert;
         emailSent?: boolean;
         emailProvider?: string;
-        emailError?: string;
         error?: string;
       };
 
@@ -423,11 +341,6 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
           }!`,
           variant: "success",
         });
-      } else if (data.emailError) {
-        setToast({
-          message: `Simulated #2 preview (${data.emailError}).`,
-          variant: "error",
-        });
       }
     } catch {
       setToast({
@@ -444,10 +357,7 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
     auth: { email?: string; manageToken?: string }
   ): Promise<boolean> => {
     try {
-      const endpoint = isBookMyShow
-        ? `/api/bms/alerts/${id}`
-        : `/api/alerts/${id}`;
-      const res = await fetch(endpoint, {
+      const res = await fetch(`${alertsEndpoint}/${id}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(auth),
@@ -466,9 +376,7 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
         setActiveCreatedAlert(null);
       }
       setSessionAlertCount((c) => Math.max(0, c - 1));
-      if (!isBookMyShow) {
-        void fetchLiveMovies();
-      }
+      void fetchLiveMovies();
       setToast({
         message: "Alert closed and removed.",
         variant: "success",

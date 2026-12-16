@@ -10,6 +10,7 @@ export type RawMovieBookingStatus =
 
 export type MovieDataSource =
   | "DISTRICT_LIVE"
+  | "BMS_LIVE"
   | "APIFY_DISTRICT"
   | "TMDB_INDIA_FALLBACK"
   | "REDIS_CACHE"

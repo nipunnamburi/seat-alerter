@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Loader2, MailSearch, Search, Trash2, X } from "lucide-react";
-import { formatDateISOToLabel } from "@/lib/alert-mapper";
 import { PLATFORM_THEMES } from "@/lib/platform-theme";
 import type { PlatformId, TicketAlert } from "@/types/alert";
 
@@ -38,110 +37,54 @@ export function EmailLookupDrawer({
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
 
-  const fetchAlertsForEmail = useCallback(async (emailValue: string) => {
-    const trimmed = emailValue.trim().toLowerCase();
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      setAlerts([]);
-      setHasSearched(false);
-      setLookupError(null);
-      return;
-    }
-
-    if (previewAlerts) {
-      setAlerts(previewAlerts.filter((a) => a.email.toLowerCase() === trimmed));
-      setHasSearched(true);
-      setLookupError(null);
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
-    setLookupError(null);
-    setHasSearched(true);
-
-    try {
-      if (platform === "bookmyshow") {
-        const res = await fetch(
-          `/api/bms/alerts?email=${encodeURIComponent(trimmed)}`,
-          { cache: "no-store" }
-        );
-        const data = (await res.json()) as {
-          subscriptions?: {
-            id: string;
-            email: string;
-            bmsTheatreId: string;
-            movieQuery: string | null;
-            targetDate: string | null;
-            isActive: boolean;
-            createdAt: string;
-            lastDispatchedAt: string | null;
-            theatre: {
-              id: string;
-              name: string;
-              bmsVenueCode: string;
-              areaOrLocality: string | null;
-              sourceUrl: string | null;
-            };
-          }[];
-          error?: string;
-        };
-
-        if (!res.ok) {
-          setLookupError(data.error || "Unable to fetch BookMyShow alerts.");
-          setAlerts([]);
-        } else {
-          const mapped: TicketAlert[] = (data.subscriptions ?? []).map((s) => {
-            const resolvedDateISO =
-              s.targetDate && /^\d{4}-\d{2}-\d{2}$/.test(s.targetDate)
-                ? s.targetDate
-                : new Date(s.createdAt).toISOString().slice(0, 10);
-            const resolvedDateLabel = s.targetDate
-              ? formatDateISOToLabel(resolvedDateISO)
-              : s.theatre.areaOrLocality || "Hyderabad";
-            return {
-              id: s.id,
-              movieId: s.movieQuery || "any-movie",
-              movieTitle: s.movieQuery || "Any New Release",
-              theatreIds: [s.bmsTheatreId],
-              theatreNames: [s.theatre.name],
-              theatreName: s.theatre.name,
-              dateISO: resolvedDateISO,
-              dateLabel: resolvedDateLabel,
-              email: s.email,
-              status: s.lastDispatchedAt ? "Tickets Opened — Closed" : "Monitoring",
-              districtUrl:
-                s.theatre.sourceUrl ||
-                "https://in.bookmyshow.com/hyderabad/cinemas",
-              createdAt: s.createdAt,
-              triggeredAt: s.lastDispatchedAt,
-            };
-          });
-          setAlerts(mapped);
-        }
+  const fetchAlertsForEmail = useCallback(
+    async (emailValue: string) => {
+      const trimmed = emailValue.trim().toLowerCase();
+      if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+        setAlerts([]);
+        setHasSearched(false);
+        setLookupError(null);
         return;
       }
 
-      const res = await fetch(
-        `/api/alerts?email=${encodeURIComponent(trimmed)}`,
-        { cache: "no-store" }
-      );
-      const data = (await res.json()) as {
-        alerts?: TicketAlert[];
-        error?: string;
-      };
-      if (!res.ok) {
-        setLookupError(data.error || "Unable to fetch alerts.");
-        setAlerts([]);
-      } else {
-        setAlerts(data.alerts ?? []);
+      if (previewAlerts) {
+        setAlerts(previewAlerts.filter((a) => a.email.toLowerCase() === trimmed));
+        setHasSearched(true);
+        setLookupError(null);
+        setIsLoading(false);
+        return;
       }
-    } catch {
-      setLookupError("Network error while looking up alerts.");
-      setAlerts([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [platform, previewAlerts]);
+
+      setIsLoading(true);
+      setLookupError(null);
+      setHasSearched(true);
+
+      try {
+        const endpoint =
+          platform === "bookmyshow" ? "/api/bms/alerts" : "/api/alerts";
+        const res = await fetch(
+          `${endpoint}?email=${encodeURIComponent(trimmed)}`,
+          { cache: "no-store" }
+        );
+        const data = (await res.json()) as {
+          alerts?: TicketAlert[];
+          error?: string;
+        };
+        if (!res.ok) {
+          setLookupError(data.error || "Unable to fetch alerts.");
+          setAlerts([]);
+        } else {
+          setAlerts(data.alerts ?? []);
+        }
+      } catch {
+        setLookupError("Network error while looking up alerts.");
+        setAlerts([]);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [platform, previewAlerts]
+  );
 
   useEffect(() => {
     if (isOpen && lastEnteredEmail && !lookupEmail) {
@@ -194,7 +137,9 @@ export function EmailLookupDrawer({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#27272a] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${theme.countBadge}`}>
+            <div
+              className={`flex h-8 w-8 items-center justify-center rounded-lg ${theme.countBadge}`}
+            >
               <MailSearch className="h-4 w-4" />
             </div>
             <div>
@@ -267,7 +212,9 @@ export function EmailLookupDrawer({
         <div className="flex-1 space-y-3 overflow-y-auto p-5">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-12 text-zinc-400">
-              <Loader2 className={`mb-2 h-5 w-5 animate-spin ${theme.accentText}`} />
+              <Loader2
+                className={`mb-2 h-5 w-5 animate-spin ${theme.accentText}`}
+              />
               <p className="text-xs">Looking up your alerts...</p>
             </div>
           ) : lookupError ? (

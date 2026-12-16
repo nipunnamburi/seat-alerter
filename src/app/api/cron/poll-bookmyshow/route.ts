@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
+import { Receiver } from "@upstash/qstash";
+import { ANY_THEATRE_ID } from "@/data/district-theatres";
 import { BmsTicketsOpenedEmail } from "@/emails/BmsTicketsOpenedEmail";
 import { formatDateISOToLabel } from "@/lib/alert-mapper";
 import { sendSingleEmail } from "@/lib/mailer";
@@ -9,11 +11,18 @@ import {
   fetchBmsHyderabadDirectory,
   fetchBmsShowsForTheatre,
 } from "@/lib/providers/bookmyshow/client";
+import {
+  findBmsCachedMovieByTitle,
+  syncBmsMovies,
+} from "@/lib/providers/bookmyshow/movies";
 import type {
   BmsShowtimeSlot,
   BmsTheatreRecord,
 } from "@/lib/providers/bookmyshow/types";
-import { redis } from "@/lib/redis";
+import {
+  canSendDailyEmails,
+  redis,
+} from "@/lib/redis";
 
 export const maxDuration = 60;
 
@@ -22,6 +31,7 @@ const BMS_POLL_ADVISORY_LOCK_ID = 90421001;
 const BMS_REDIS_LOCK_KEY = "bms_poll_lock";
 const POLL_BATCH_CONCURRENCY = 3;
 const RUN_TIME_BUDGET_MS = 45_000;
+const ANY_THEATRE_SAMPLE_CAP = 12;
 const BMS_GENERIC_CINEMAS_URL = "https://in.bookmyshow.com/hyderabad/cinemas";
 
 const globalForBmsLock = globalThis as unknown as {
@@ -73,16 +83,43 @@ function jitterMs(min: number, max: number): number {
   return Math.floor(min + Math.random() * (max - min));
 }
 
-function isAuthorized(request: NextRequest): boolean {
+async function isAuthorizedCronRequest(
+  request: NextRequest,
+  rawBody: string
+): Promise<boolean> {
   const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return false;
   const authHeader = request.headers.get("authorization") ?? "";
-  const expected = `Bearer ${secret}`;
-  if (authHeader.length !== expected.length) return false;
-  return crypto.timingSafeEqual(
-    Buffer.from(authHeader),
-    Buffer.from(expected)
-  );
+
+  if (secret) {
+    const expected = `Bearer ${secret}`;
+    if (
+      authHeader.length === expected.length &&
+      crypto.timingSafeEqual(Buffer.from(authHeader), Buffer.from(expected))
+    ) {
+      return true;
+    }
+  }
+
+  const signature = request.headers.get("upstash-signature");
+  const currentKey = process.env.QSTASH_CURRENT_SIGNING_KEY;
+  const nextKey = process.env.QSTASH_NEXT_SIGNING_KEY;
+
+  if (signature && currentKey && nextKey) {
+    try {
+      const receiver = new Receiver({
+        currentSigningKey: currentKey,
+        nextSigningKey: nextKey,
+      });
+      return await receiver.verify({
+        signature,
+        body: rawBody,
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
 }
 
 function buildDedupeKey(
@@ -95,31 +132,31 @@ function buildDedupeKey(
   return crypto.createHash("sha256").update(raw).digest("hex");
 }
 
-function slotMatchesMovieQuery(
+function cleanMovieTitleForMatch(title: string): string {
+  return title
+    .replace(/\s*\([^()]+\)\s*$/, "")
+    .trim()
+    .toLowerCase();
+}
+
+function slotMatchesAlertMovie(
   slot: BmsShowtimeSlot,
-  movieQuery: string | null
+  alertMovieTitle: string
 ): boolean {
-  if (!movieQuery || !movieQuery.trim()) return true;
-  const q = movieQuery.trim().toLowerCase();
+  const query = cleanMovieTitleForMatch(alertMovieTitle);
+  if (!query) return true;
+  const slotTitle = slot.movieTitle.toLowerCase();
+  const querySlug = query.replace(/[^a-z0-9]+/g, "-");
   return (
-    slot.movieTitle.toLowerCase().includes(q) ||
-    slot.movieKey.includes(q.replace(/[^a-z0-9]+/g, "-"))
+    slotTitle.includes(query) ||
+    query.includes(slotTitle) ||
+    slot.movieKey.includes(querySlug)
   );
 }
 
-interface TheatreDateGroup {
-  theatre: BmsTheatreRecord;
-  targetDate: string;
-  subscriptions: {
-    id: string;
-    email: string;
-    movieQuery: string | null;
-    targetDate: string | null;
-  }[];
-}
-
 async function handlePoll(request: NextRequest) {
-  if (!isAuthorized(request)) {
+  const rawBody = request.method === "POST" ? await request.text() : "";
+  if (!(await isAuthorizedCronRequest(request, rawBody))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -181,54 +218,157 @@ async function handlePoll(request: NextRequest) {
       });
     }
 
-    const activeSubs = await prisma.bmsWatchSubscription.findMany({
-      where: {
-        isActive: true,
-        theatre: { isActive: true },
-      },
-      include: {
-        theatre: true,
-      },
+    // Sync BookMyShow Hyderabad movie catalog (5-minute Redis throttle)
+    let moviesSyncInfo = {
+      synced: false,
+      source: "NONE",
+      count: 0,
+      purgedCount: 0,
+    };
+    try {
+      const syncResult = await syncBmsMovies();
+      moviesSyncInfo = {
+        synced: syncResult.synced,
+        source: syncResult.source,
+        count: syncResult.count,
+        purgedCount: syncResult.purgedCount,
+      };
+    } catch (syncErr) {
+      console.error("[BMS Cron] syncBmsMovies failed:", syncErr);
+    }
+
+    const monitoringAlerts = await prisma.bmsAlert.findMany({
+      where: { status: "MONITORING" },
       orderBy: { createdAt: "asc" },
     });
 
-    if (activeSubs.length === 0) {
+    if (monitoringAlerts.length === 0) {
       return NextResponse.json({
         status: "ok",
         httpStatus: 200,
         theatresChecked: 0,
         alertsSent: 0,
+        moviesSync: moviesSyncInfo,
       });
     }
 
-    // Best-effort discovery of exact BMS venue URLs when theatres still point at the generic directory URL
-    const needsDiscovery = activeSubs.some(
-      (s) =>
-        !s.theatre.sourceUrl ||
-        s.theatre.sourceUrl === BMS_GENERIC_CINEMAS_URL
+    // Auto-resolve custom-* / tmdb-* alerts against bms_cached_movies
+    const hasUnresolved = monitoringAlerts.some(
+      (a) => a.movieId.startsWith("custom-") || a.movieId.startsWith("tmdb-")
+    );
+    if (hasUnresolved) {
+      const cachedMovies = await prisma.bmsCachedMovie.findMany({
+        select: { bmsSlug: true, title: true, language: true },
+      });
+      for (const alert of monitoringAlerts) {
+        if (
+          !alert.movieId.startsWith("custom-") &&
+          !alert.movieId.startsWith("tmdb-")
+        ) {
+          continue;
+        }
+        const matched = findBmsCachedMovieByTitle(
+          alert.movieTitle,
+          cachedMovies
+        );
+        if (!matched) continue;
+        const dup = await prisma.bmsAlert.findFirst({
+          where: {
+            id: { not: alert.id },
+            email: alert.email,
+            movieId: matched.bmsSlug,
+            theatreKey: alert.theatreKey,
+            targetDate: alert.targetDate,
+            status: "MONITORING",
+          },
+        });
+        if (!dup) {
+          await prisma.bmsAlert.update({
+            where: { id: alert.id },
+            data: { movieId: matched.bmsSlug },
+          });
+          alert.movieId = matched.bmsSlug;
+        }
+      }
+    }
+
+    const allActiveTheatres = await prisma.bmsTheatre.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    });
+
+    const theatreByCode = new Map<string, BmsTheatreRecord>();
+    for (const t of allActiveTheatres) {
+      theatreByCode.set(t.bmsVenueCode, t);
+      theatreByCode.set(`bms-${t.bmsVenueCode}`, t);
+      theatreByCode.set(t.normalizedName, t);
+    }
+
+    // Build deduplicated (venueCode, targetDate) fetch jobs across all MONITORING bms_alerts
+    const fetchJobs = new Map<
+      string,
+      {
+        theatre: BmsTheatreRecord;
+        targetDate: string;
+        alerts: typeof monitoringAlerts;
+      }
+    >();
+
+    for (const alert of monitoringAlerts) {
+      const targetVenues = alert.theatreIds.includes(ANY_THEATRE_ID)
+        ? allActiveTheatres.slice(0, ANY_THEATRE_SAMPLE_CAP)
+        : alert.theatreIds
+            .map(
+              (code) =>
+                theatreByCode.get(code) ||
+                theatreByCode.get(code.replace(/^bms-/, ""))
+            )
+            .filter((t): t is BmsTheatreRecord => Boolean(t));
+
+      const effectiveVenues =
+        targetVenues.length > 0
+          ? targetVenues
+          : allActiveTheatres.slice(0, ANY_THEATRE_SAMPLE_CAP);
+
+      for (const theatre of effectiveVenues) {
+        const key = `${theatre.bmsVenueCode}::${alert.targetDate}`;
+        let job = fetchJobs.get(key);
+        if (!job) {
+          job = { theatre, targetDate: alert.targetDate, alerts: [] };
+          fetchJobs.set(key, job);
+        }
+        job.alerts.push(alert);
+      }
+    }
+
+    // Best-effort discovery of exact BMS venue URLs when any targeted theatre still uses the generic URL
+    const needsDiscovery = Array.from(fetchJobs.values()).some(
+      (job) =>
+        !job.theatre.sourceUrl ||
+        job.theatre.sourceUrl === BMS_GENERIC_CINEMAS_URL
     );
 
     if (needsDiscovery) {
       const dirResult = await fetchBmsHyderabadDirectory();
       if (dirResult.status === "ok" && dirResult.venues.length > 0) {
-        for (const sub of activeSubs) {
+        for (const job of fetchJobs.values()) {
           if (
-            sub.theatre.sourceUrl &&
-            sub.theatre.sourceUrl !== BMS_GENERIC_CINEMAS_URL
+            job.theatre.sourceUrl &&
+            job.theatre.sourceUrl !== BMS_GENERIC_CINEMAS_URL
           ) {
             continue;
           }
           const matched = dirResult.venues.find(
             (v) =>
-              v.normalizedName === sub.theatre.normalizedName ||
-              v.normalizedName.includes(sub.theatre.normalizedName) ||
-              sub.theatre.normalizedName.includes(v.normalizedName)
+              v.normalizedName === job.theatre.normalizedName ||
+              v.normalizedName.includes(job.theatre.normalizedName) ||
+              job.theatre.normalizedName.includes(v.normalizedName)
           );
           if (matched) {
-            sub.theatre.sourceUrl = matched.venueUrl;
+            job.theatre.sourceUrl = matched.venueUrl;
             await prisma.bmsTheatre
               .update({
-                where: { id: sub.theatre.id },
+                where: { id: job.theatre.id },
                 data: { sourceUrl: matched.venueUrl },
               })
               .catch(() => {});
@@ -237,66 +377,29 @@ async function handlePoll(request: NextRequest) {
       }
     }
 
-    const todayISO = new Date().toISOString().slice(0, 10);
-
-    // Deduplicate watched pairs by (bms_venue_code, targetDate)
-    const groupedByVenueDate = new Map<string, TheatreDateGroup>();
-    for (const sub of activeSubs) {
-      const targetDate =
-        sub.targetDate && /^\d{4}-\d{2}-\d{2}$/.test(sub.targetDate)
-          ? sub.targetDate
-          : todayISO;
-      const key = `${sub.theatre.bmsVenueCode}::${targetDate}`;
-      let group = groupedByVenueDate.get(key);
-      if (!group) {
-        group = {
-          theatre: {
-            id: sub.theatre.id,
-            bmsVenueCode: sub.theatre.bmsVenueCode,
-            name: sub.theatre.name,
-            normalizedName: sub.theatre.normalizedName,
-            areaOrLocality: sub.theatre.areaOrLocality,
-            latitude: sub.theatre.latitude,
-            longitude: sub.theatre.longitude,
-            sourceUrl: sub.theatre.sourceUrl,
-            isActive: sub.theatre.isActive,
-            lastSyncedAt: sub.theatre.lastSyncedAt,
-          },
-          targetDate,
-          subscriptions: [],
-        };
-        groupedByVenueDate.set(key, group);
-      }
-      group.subscriptions.push({
-        id: sub.id,
-        email: sub.email,
-        movieQuery: sub.movieQuery,
-        targetDate: sub.targetDate,
-      });
-    }
-
-    const groups = Array.from(groupedByVenueDate.values());
+    const jobsList = Array.from(fetchJobs.values());
+    const closedAlertIds = new Set<string>();
     let blockedHttpStatus: number | null = null;
     let blockedReason: string | null = null;
 
-    for (let i = 0; i < groups.length; i += POLL_BATCH_CONCURRENCY) {
+    for (let i = 0; i < jobsList.length; i += POLL_BATCH_CONCURRENCY) {
       if (Date.now() - startedMs > RUN_TIME_BUDGET_MS) {
         console.warn("[BMS Cron] Reached 45s run time budget; stopping early.");
         break;
       }
 
-      const batch = groups.slice(i, i + POLL_BATCH_CONCURRENCY);
+      const batch = jobsList.slice(i, i + POLL_BATCH_CONCURRENCY);
       const results = await Promise.all(
-        batch.map(async (group) => ({
-          group,
+        batch.map(async (job) => ({
+          job,
           fetchResult: await fetchBmsShowsForTheatre(
-            group.theatre,
-            group.targetDate
+            job.theatre,
+            job.targetDate
           ),
         }))
       );
 
-      for (const { group, fetchResult } of results) {
+      for (const { job, fetchResult } of results) {
         theatresChecked += 1;
 
         if (fetchResult.status === "blocked") {
@@ -307,86 +410,110 @@ async function handlePoll(request: NextRequest) {
 
         if (fetchResult.status === "error") {
           console.warn(
-            `[BMS Cron] Fetch error for ${group.theatre.bmsVenueCode}: ${fetchResult.reason}`
+            `[BMS Cron] Fetch error for ${job.theatre.bmsVenueCode}: ${fetchResult.reason}`
           );
           continue;
         }
 
         await prisma.bmsTheatre
           .update({
-            where: { id: group.theatre.id },
+            where: { id: job.theatre.id },
             data: { lastSyncedAt: new Date() },
           })
           .catch(() => {});
 
         if (fetchResult.shows.length === 0) continue;
 
-        for (const sub of group.subscriptions) {
-          const matchedSlots = fetchResult.shows.filter(
+        for (const alert of job.alerts) {
+          if (closedAlertIds.has(alert.id)) continue;
+
+          const matchedSlot = fetchResult.shows.find(
             (slot) =>
-              slotMatchesMovieQuery(slot, sub.movieQuery) &&
-              (!sub.targetDate || slot.showDate === sub.targetDate)
+              slotMatchesAlertMovie(slot, alert.movieTitle) &&
+              slot.showDate === alert.targetDate
+          );
+          if (!matchedSlot) continue;
+
+          if (!(await canSendDailyEmails(1))) {
+            continue;
+          }
+
+          const dedupeKey = buildDedupeKey(
+            alert.email,
+            job.theatre.bmsVenueCode,
+            matchedSlot.movieKey,
+            matchedSlot.showDate
           );
 
-          for (const slot of matchedSlots) {
-            const dedupeKey = buildDedupeKey(
-              sub.email,
-              group.theatre.bmsVenueCode,
-              slot.movieKey,
-              slot.showDate
-            );
+          const insertedRows = await prisma.$queryRaw<{ id: string }[]>`
+            INSERT INTO bms_alert_dispatches (
+              bms_alert_id,
+              dedupe_key
+            )
+            VALUES (
+              ${alert.id},
+              ${dedupeKey}
+            )
+            ON CONFLICT (dedupe_key) DO NOTHING
+            RETURNING id
+          `;
 
-            const insertedRows = await prisma.$queryRaw<{ id: string }[]>`
-              INSERT INTO bms_alert_dispatches (
-                subscription_id,
-                dedupe_key
-              )
-              VALUES (
-                ${sub.id}::uuid,
-                ${dedupeKey}
-              )
-              ON CONFLICT (dedupe_key) DO NOTHING
-              RETURNING id
-            `;
+          if (insertedRows.length === 0) {
+            continue;
+          }
 
-            if (insertedRows.length === 0) {
-              continue;
-            }
+          const dispatchId = insertedRows[0].id;
+          const showDateLabel = formatDateISOToLabel(matchedSlot.showDate);
+          const bookingUrl =
+            matchedSlot.bookingUrl ||
+            job.theatre.sourceUrl ||
+            BMS_GENERIC_CINEMAS_URL;
 
-            const dispatchId = insertedRows[0].id;
-            const showDateLabel = formatDateISOToLabel(slot.showDate);
-            const bookingUrl =
-              slot.bookingUrl ||
-              group.theatre.sourceUrl ||
-              BMS_GENERIC_CINEMAS_URL;
+          const sendResult = await sendSingleEmail({
+            to: alert.email,
+            subject: `[BookMyShow] Tickets Just Opened: ${alert.movieTitle} at ${job.theatre.name} (${showDateLabel})`,
+            react: BmsTicketsOpenedEmail({
+              theatreName: job.theatre.name,
+              areaOrLocality: job.theatre.areaOrLocality,
+              movieTitle: alert.movieTitle,
+              showDateLabel,
+              showTimes: matchedSlot.showTimes,
+              format: matchedSlot.format,
+              bookingUrl,
+            }),
+          });
 
-            const sendResult = await sendSingleEmail({
-              to: sub.email,
-              subject: `[BookMyShow] Tickets Just Opened: ${slot.movieTitle} at ${group.theatre.name} (${showDateLabel})`,
-              react: BmsTicketsOpenedEmail({
-                theatreName: group.theatre.name,
-                areaOrLocality: group.theatre.areaOrLocality,
-                movieTitle: slot.movieTitle,
-                showDateLabel,
-                showTimes: slot.showTimes,
-                format: slot.format,
-                bookingUrl,
-              }),
+          if (sendResult.sent) {
+            alertsSent += 1;
+            closedAlertIds.add(alert.id);
+
+            await prisma.bmsAlert.deleteMany({
+              where: {
+                id: { not: alert.id },
+                email: alert.email,
+                movieId: alert.movieId,
+                theatreKey: alert.theatreKey,
+                targetDate: alert.targetDate,
+                status: "TRIGGERED_CLOSED",
+              },
             });
 
-            if (sendResult.sent) {
-              alertsSent += 1;
-            } else {
-              // Remove dedupe marker so a transient email error can retry next run
-              await prisma.$executeRaw`
-                DELETE FROM bms_alert_dispatches WHERE id = ${dispatchId}::uuid
-              `.catch(() => {});
-            }
+            await prisma.bmsAlert.update({
+              where: { id: alert.id },
+              data: {
+                status: "TRIGGERED_CLOSED",
+                triggeredAt: new Date(),
+              },
+            });
+          } else {
+            await prisma.$executeRaw`
+              DELETE FROM bms_alert_dispatches WHERE id = ${dispatchId}::uuid
+            `.catch(() => {});
           }
         }
       }
 
-      if (i + POLL_BATCH_CONCURRENCY < groups.length) {
+      if (i + POLL_BATCH_CONCURRENCY < jobsList.length) {
         await sleep(jitterMs(200, 450));
       }
     }
@@ -406,6 +533,7 @@ async function handlePoll(request: NextRequest) {
       httpStatus: finalHttpStatus,
       theatresChecked,
       alertsSent,
+      moviesSync: moviesSyncInfo,
       errorMessage,
     });
   } catch (error) {

@@ -25,6 +25,7 @@ export function EmailPreviewModal({
   if (!isOpen || !alert) return null;
 
   const theme = PLATFORM_THEMES[platform];
+  const subjectPrefix = platform === "bookmyshow" ? "[BookMyShow] " : "";
 
   const isConfirmation = emailType === "confirmation";
   const showtimes = alert.simulatedShowtimes || [
@@ -80,8 +81,8 @@ export function EmailPreviewModal({
             <strong className="text-zinc-300">Subject:</strong>{" "}
             <span className="text-zinc-100">
               {isConfirmation
-                ? `Alert Active: ${alert.movieTitle} at ${alert.theatreName}`
-                : `🎟️ Tickets Just Opened: ${alert.movieTitle} (${alert.dateLabel})!`}
+                ? `${subjectPrefix}Alert Active: ${alert.movieTitle} at ${alert.theatreName}`
+                : `${subjectPrefix}🎟️ Tickets Just Opened: ${alert.movieTitle} (${alert.dateLabel})!`}
             </span>
           </div>
         </div>
