@@ -41,6 +41,7 @@ async function main() {
 
     await prisma.$executeRaw`
       INSERT INTO bms_theatres (
+        city,
         bms_venue_code,
         name,
         normalized_name,
@@ -56,6 +57,7 @@ async function main() {
         updated_at
       )
       VALUES (
+        'hyderabad',
         ${venueCode},
         ${item.name},
         ${normalizedName},
@@ -70,7 +72,7 @@ async function main() {
         true,
         now()
       )
-      ON CONFLICT (bms_venue_code) DO UPDATE SET
+      ON CONFLICT (city, bms_venue_code) DO UPDATE SET
         name = EXCLUDED.name,
         normalized_name = EXCLUDED.normalized_name,
         area_or_locality = EXCLUDED.area_or_locality,

@@ -2,11 +2,13 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Loader2, MailSearch, Search, Trash2, X } from "lucide-react";
+import { CITIES, parseCityCode, type CityCode } from "@/lib/cities";
 import { PLATFORM_THEMES } from "@/lib/platform-theme";
 import type { PlatformId, TicketAlert } from "@/types/alert";
 
 interface EmailLookupDrawerProps {
   platform?: PlatformId;
+  city?: CityCode;
   previewAlerts?: TicketAlert[];
   isOpen: boolean;
   onClose: () => void;
@@ -21,6 +23,7 @@ interface EmailLookupDrawerProps {
 
 export function EmailLookupDrawer({
   platform = "district",
+  city = "hyderabad",
   previewAlerts,
   isOpen,
   onClose,
@@ -31,6 +34,7 @@ export function EmailLookupDrawer({
 }: EmailLookupDrawerProps) {
   const theme = PLATFORM_THEMES[platform];
   const [lookupEmail, setLookupEmail] = useState("");
+  const [cityScope, setCityScope] = useState<"active" | "all">("active");
   const [alerts, setAlerts] = useState<TicketAlert[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -48,7 +52,13 @@ export function EmailLookupDrawer({
       }
 
       if (previewAlerts) {
-        setAlerts(previewAlerts.filter((a) => a.email.toLowerCase() === trimmed));
+        setAlerts(
+          previewAlerts.filter(
+            (a) =>
+              a.email.toLowerCase() === trimmed &&
+              (cityScope === "all" || parseCityCode(a.city) === city)
+          )
+        );
         setHasSearched(true);
         setLookupError(null);
         setIsLoading(false);
@@ -62,8 +72,9 @@ export function EmailLookupDrawer({
       try {
         const endpoint =
           platform === "bookmyshow" ? "/api/bms/alerts" : "/api/alerts";
+        const cityQuery = cityScope === "all" ? "all" : city;
         const res = await fetch(
-          `${endpoint}?email=${encodeURIComponent(trimmed)}`,
+          `${endpoint}?email=${encodeURIComponent(trimmed)}&city=${encodeURIComponent(cityQuery)}`,
           { cache: "no-store" }
         );
         const data = (await res.json()) as {
@@ -83,7 +94,7 @@ export function EmailLookupDrawer({
         setIsLoading(false);
       }
     },
-    [platform, previewAlerts]
+    [city, cityScope, platform, previewAlerts]
   );
 
   useEffect(() => {
@@ -194,18 +205,43 @@ export function EmailLookupDrawer({
             )}
           </div>
 
-          {/* Quick-fill Helper Pill */}
-          {lastEnteredEmail && (
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {/* Quick-fill Helper Pill + City Filter Toggle */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-lg border border-[#27272a] bg-[#121215] p-0.5 text-[10px] font-medium">
+              <button
+                type="button"
+                onClick={() => setCityScope("active")}
+                className={`rounded-md px-2 py-1 transition-colors cursor-pointer ${
+                  cityScope === "active"
+                    ? theme.pillActive + " border"
+                    : "border border-transparent text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                {CITIES[city].shortLabel} only
+              </button>
+              <button
+                type="button"
+                onClick={() => setCityScope("all")}
+                className={`rounded-md px-2 py-1 transition-colors cursor-pointer ${
+                  cityScope === "all"
+                    ? theme.pillActive + " border"
+                    : "border border-transparent text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                All cities
+              </button>
+            </div>
+
+            {lastEnteredEmail && (
               <button
                 type="button"
                 onClick={() => setLookupEmail(lastEnteredEmail)}
                 className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${theme.outlineButton}`}
               >
-                Use my last entered email ({lastEnteredEmail})
+                Use last email
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Results */}
@@ -245,6 +281,7 @@ export function EmailLookupDrawer({
           ) : (
             alerts.map((alert) => {
               const isMonitoring = alert.status === "Monitoring";
+              const isArchived = alert.movieStatus === "ARCHIVED";
               const isDeleting = deletingId === alert.id;
               return (
                 <div
@@ -252,23 +289,42 @@ export function EmailLookupDrawer({
                   className="rounded-xl border border-[#27272a] bg-[#121215] p-4 transition-colors hover:border-zinc-700"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-semibold text-zinc-100">
-                        {alert.movieTitle}
-                      </h3>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="text-sm font-semibold text-zinc-100">
+                          {alert.movieTitle}
+                        </h3>
+                        <span className="font-mono-num rounded border border-zinc-700/80 bg-zinc-900 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-zinc-300">
+                          {CITIES[parseCityCode(alert.city)].shortLabel}
+                        </span>
+                      </div>
                       <p className="mt-0.5 text-xs text-zinc-400">
                         {alert.theatreName}
                       </p>
                     </div>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        isMonitoring
-                          ? theme.statusPill
-                          : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                      }`}
-                    >
-                      {isMonitoring ? "● Monitoring" : "✓ Tickets Opened"}
-                    </span>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          isMonitoring
+                            ? theme.statusPill
+                            : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                        }`}
+                      >
+                        {isMonitoring ? "● Monitoring" : "✓ Tickets Opened"}
+                      </span>
+                      {isArchived && (
+                        <span
+                          title={
+                            alert.archiveReason
+                              ? `Archived: ${alert.archiveReason}`
+                              : "Theatrical run has ended"
+                          }
+                          className="inline-flex items-center rounded-full border border-zinc-700/80 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium text-zinc-400"
+                        >
+                          Run ended
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="mt-3 flex items-center justify-between border-t border-[#27272a]/80 pt-3">

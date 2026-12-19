@@ -1,3 +1,5 @@
+import type { CityCode } from "@/lib/cities";
+
 export type BookingAvailability =
   | "Upcoming"
   | "Limited Shows"
@@ -53,11 +55,20 @@ export interface MovieOption {
   firstSeenAt: string;
   lastUpdatedAt: string;
   activeAlertCount: number;
+  expiresAt?: string | null;
+  archivedAt?: string | null;
+  archiveReason?: string | null;
+  activeTheatreCount?: number;
+  keepActiveOverride?: boolean;
+  windowBucket?: "UPCOMING" | "IN_THEATERS";
+  needsReleaseDate?: boolean;
+  endsThisWeekend?: boolean;
   isCustom?: boolean;
 }
 
 export interface TheatreOption {
   id: string;
+  city?: CityCode;
   name: string;
   area: string;
   locality: TheatreLocality;
@@ -65,10 +76,13 @@ export interface TheatreOption {
   venueType: TheatreVenueType;
   formatTags: string[];
   keywords: string[];
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface TicketAlert {
   id: string;
+  city?: CityCode;
   movieId: string;
   movieTitle: string;
   theatreIds: string[];
@@ -78,6 +92,8 @@ export interface TicketAlert {
   dateLabel: string;
   email: string;
   status: AlertStatus;
+  movieStatus?: "ACTIVE" | "ARCHIVED";
+  archiveReason?: string | null;
   manageToken?: string;
   districtUrl?: string;
   createdAt: string;

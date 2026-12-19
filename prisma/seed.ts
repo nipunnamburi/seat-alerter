@@ -8,9 +8,10 @@ async function main() {
     `Seeding ${DISTRICT_THEATRES.length} District Hyderabad theatres...`
   );
 
-  // Remove any legacy theatre slugs no longer in the verified 42-theatre District list
+  // Remove only stale Hyderabad slugs no longer in the verified District list
   await prisma.theatre.deleteMany({
     where: {
+      city: "hyderabad",
       slug: { notIn: DISTRICT_THEATRES.map((t) => t.id) },
     },
   });
@@ -18,7 +19,12 @@ async function main() {
   for (let i = 0; i < DISTRICT_THEATRES.length; i++) {
     const t = DISTRICT_THEATRES[i];
     await prisma.theatre.upsert({
-      where: { slug: t.id },
+      where: {
+        city_slug: {
+          city: "hyderabad",
+          slug: t.id,
+        },
+      },
       update: {
         name: t.name,
         area: t.area,
@@ -30,6 +36,7 @@ async function main() {
         keywords: t.keywords,
       },
       create: {
+        city: "hyderabad",
         slug: t.id,
         name: t.name,
         area: t.area,

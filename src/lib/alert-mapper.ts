@@ -3,6 +3,7 @@ import type {
   AlertStatus as PrismaAlertStatus,
 } from "@prisma/client";
 import { formatTheatreSelectionSummary } from "@/data/district-theatres";
+import { parseCityCode } from "@/lib/cities";
 import type { AlertStatus, TicketAlert } from "@/types/alert";
 
 export function formatDateISOToLabel(iso: string): string {
@@ -35,14 +36,21 @@ export function mapPrismaStatus(status: PrismaAlertStatus): AlertStatus {
   return "Monitoring";
 }
 
+export interface AlertMovieMeta {
+  movieStatus: "ACTIVE" | "ARCHIVED";
+  archiveReason?: string | null;
+}
+
 export function mapPrismaAlertToDTO(
   alert: PrismaAlert,
-  simulatedShowtimes?: string[]
+  simulatedShowtimes?: string[],
+  movieMeta?: AlertMovieMeta
 ): TicketAlert {
   const theatreIds = alert.theatreIds ?? [];
   const theatreNames = alert.theatreNames ?? [];
   return {
     id: alert.id,
+    city: parseCityCode(alert.city),
     movieId: alert.movieId,
     movieTitle: alert.movieTitle,
     theatreIds,
@@ -52,6 +60,8 @@ export function mapPrismaAlertToDTO(
     dateLabel: formatDateISOToLabel(alert.targetDate),
     email: alert.email,
     status: mapPrismaStatus(alert.status),
+    movieStatus: movieMeta?.movieStatus ?? "ACTIVE",
+    archiveReason: movieMeta?.archiveReason ?? null,
     manageToken: alert.manageToken,
     createdAt: alert.createdAt.toISOString(),
     triggeredAt: alert.triggeredAt ? alert.triggeredAt.toISOString() : null,

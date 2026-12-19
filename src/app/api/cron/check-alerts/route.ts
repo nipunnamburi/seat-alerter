@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Receiver } from "@upstash/qstash";
 import { TicketsOpenedEmail } from "@/emails/TicketsOpenedEmail";
 import { formatDateISOToLabel } from "@/lib/alert-mapper";
+import { parseCityCode, type CityCode } from "@/lib/cities";
 import {
   fetchDistrictShowtimes,
   findCachedMovieByTitle,
@@ -9,6 +10,10 @@ import {
   syncDistrictMovies,
 } from "@/lib/fetcher/district-hyderabad";
 import { sendBatchEmails, type EmailMessage } from "@/lib/mailer";
+import {
+  batchUpdateDistrictTheatreCounts,
+  runDistrictMovieExpirySweep,
+} from "@/lib/movie-expiry-sweep";
 import { prisma } from "@/lib/prisma";
 import {
   acquireAlertSentLock,
@@ -93,11 +98,13 @@ async function handleCronCheck(request: NextRequest) {
     });
 
     if (monitoringAlerts.length === 0) {
+      const expirySweep = await runDistrictMovieExpirySweep(new Date());
       return NextResponse.json({
         checkedPairs: 0,
         matchedAlerts: 0,
         emailsSent: 0,
         moviesSync: moviesSyncInfo,
+        expirySweep,
         message: "No active monitoring alerts.",
       });
     }
@@ -126,6 +133,7 @@ async function handleCronCheck(request: NextRequest) {
         const duplicateTarget = await prisma.alert.findFirst({
           where: {
             id: { not: alert.id },
+            city: alert.city,
             email: alert.email,
             movieId: matched.districtSlug,
             theatreKey: alert.theatreKey,
@@ -145,16 +153,23 @@ async function handleCronCheck(request: NextRequest) {
       }
     }
 
-    // Batch all MONITORING alerts by unique (movieSlug, targetDate) pair
+    // Batch all MONITORING alerts strictly by unique (city, movieSlug, targetDate) pair
     const grouped = new Map<
       string,
-      { movieId: string; targetDate: string; alerts: typeof monitoringAlerts }
+      {
+        city: CityCode;
+        movieId: string;
+        targetDate: string;
+        alerts: typeof monitoringAlerts;
+      }
     >();
     for (const alert of monitoringAlerts) {
-      const key = `${alert.movieId}\u0000${alert.targetDate}`;
+      const city = parseCityCode(alert.city);
+      const key = `${city}\u0000${alert.movieId}\u0000${alert.targetDate}`;
       let bucket = grouped.get(key);
       if (!bucket) {
         bucket = {
+          city,
           movieId: alert.movieId,
           targetDate: alert.targetDate,
           alerts: [],
@@ -168,17 +183,34 @@ async function handleCronCheck(request: NextRequest) {
     let matchedAlertsCount = 0;
     let emailsSent = 0;
     let skippedRateLimit = 0;
+    const activeTheatreCountsBySlug = new Map<string, number>();
 
-    for (const { movieId: movieSlug, targetDate, alerts: alertsForPair } of grouped.values()) {
+    for (const {
+      city,
+      movieId: movieSlug,
+      targetDate,
+      alerts: alertsForPair,
+    } of grouped.values()) {
       checkedPairs += 1;
 
-      const pollResult = await fetchDistrictShowtimes(movieSlug, targetDate);
+      const pollResult = await fetchDistrictShowtimes(movieSlug, targetDate, {
+        city,
+      });
+      if (pollResult.source !== "SIMULATED" && pollResult.source !== "NONE") {
+        const prevCount = activeTheatreCountsBySlug.get(movieSlug) ?? 0;
+        if (pollResult.venues.length > prevCount) {
+          activeTheatreCountsBySlug.set(movieSlug, pollResult.venues.length);
+        } else if (!activeTheatreCountsBySlug.has(movieSlug)) {
+          activeTheatreCountsBySlug.set(movieSlug, pollResult.venues.length);
+        }
+      }
       if (pollResult.venues.length === 0) {
         continue;
       }
 
       const emailBatch: {
         alertId: string;
+        city: string;
         email: string;
         movieId: string;
         theatreKey: string;
@@ -202,6 +234,7 @@ async function handleCronCheck(request: NextRequest) {
 
         emailBatch.push({
           alertId: alert.id,
+          city: alert.city,
           email: alert.email,
           movieId: alert.movieId,
           theatreKey: alert.theatreKey,
@@ -246,6 +279,7 @@ async function handleCronCheck(request: NextRequest) {
         await prisma.alert.deleteMany({
           where: {
             id: { not: item.alertId },
+            city: item.city,
             email: item.email,
             movieId: item.movieId,
             theatreKey: item.theatreKey,
@@ -266,6 +300,12 @@ async function handleCronCheck(request: NextRequest) {
       });
     }
 
+    // Batch-update observed active theatre counts & run isolated archival sweep
+    await batchUpdateDistrictTheatreCounts(activeTheatreCountsBySlug).catch(
+      (err) => console.error("Failed updating District theatre counts:", err)
+    );
+    const expirySweep = await runDistrictMovieExpirySweep(new Date());
+
     const dailyLimit = getDailyEmailLimit();
     const dailySentTotal = redis
       ? (await redis.get<number>(getDailyCounterKey())) ?? 0
@@ -278,6 +318,7 @@ async function handleCronCheck(request: NextRequest) {
       emailsSent,
       skippedRateLimit,
       moviesSync: moviesSyncInfo,
+      expirySweep,
       dailyQuotaUsed: `${dailySentTotal}/${dailyLimit}`,
     });
   } catch (error) {

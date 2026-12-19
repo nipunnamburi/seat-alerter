@@ -1,5 +1,6 @@
 export interface BmsTheatreRecord {
   id: string;
+  city?: string;
   bmsVenueCode: string;
   name: string;
   normalizedName: string;

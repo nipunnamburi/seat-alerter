@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
+import { parseCityCode } from "@/lib/cities";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
+    const city = parseCityCode(searchParams.get("city"));
     const rawQuery = (searchParams.get("q") ?? "").trim();
     const rawArea = (searchParams.get("area") ?? "").trim();
 
@@ -18,6 +20,7 @@ export async function GET(request: NextRequest) {
         : 30;
 
     const where: Prisma.BmsTheatreWhereInput = {
+      city,
       isActive: true,
     };
 
@@ -46,6 +49,7 @@ export async function GET(request: NextRequest) {
         take: limit,
         select: {
           id: true,
+          city: true,
           bmsVenueCode: true,
           name: true,
           normalizedName: true,
@@ -65,6 +69,7 @@ export async function GET(request: NextRequest) {
       }),
       prisma.bmsTheatre.findMany({
         where: {
+          city,
           isActive: true,
           areaOrLocality: { not: null },
         },
@@ -81,6 +86,7 @@ export async function GET(request: NextRequest) {
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
     return NextResponse.json({
+      city,
       theatres,
       total,
       page,

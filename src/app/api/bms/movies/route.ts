@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { splitAndSortMovieOptions } from "@/lib/movie-window";
 import { prisma } from "@/lib/prisma";
 import {
   BMS_MOVIES_RANKED_KEY,
@@ -8,16 +9,52 @@ import {
 import { redis } from "@/lib/redis";
 import type { MovieOption } from "@/types/alert";
 
+function formatBucketResponse(
+  bucketParam: string | null,
+  releasedMovies: MovieOption[],
+  upcomingMovies: MovieOption[],
+  extra: Record<string, unknown>
+) {
+  const bucket = (bucketParam || "").toLowerCase();
+  if (bucket === "released") {
+    return NextResponse.json({
+      movies: releasedMovies,
+      releasedMovies,
+      upcomingMovies: [],
+      ...extra,
+    });
+  }
+  if (bucket === "upcoming") {
+    return NextResponse.json({
+      movies: upcomingMovies,
+      releasedMovies: [],
+      upcomingMovies,
+      ...extra,
+    });
+  }
+  return NextResponse.json({
+    movies: [...releasedMovies, ...upcomingMovies],
+    releasedMovies,
+    upcomingMovies,
+    ...extra,
+  });
+}
+
 export async function GET(request: NextRequest) {
   const forceRefresh =
     request.nextUrl.searchParams.get("refresh") === "true";
+  const bucketParam = request.nextUrl.searchParams.get("bucket");
+  const now = new Date();
 
   try {
     if (!forceRefresh && redis) {
       const cached = await redis.get<MovieOption[]>(BMS_MOVIES_RANKED_KEY);
       if (Array.isArray(cached) && cached.length > 0) {
-        return NextResponse.json({
-          movies: cached,
+        const { releasedMovies, upcomingMovies } = splitAndSortMovieOptions(
+          cached,
+          now
+        );
+        return formatBucketResponse(bucketParam, releasedMovies, upcomingMovies, {
           source: "REDIS_CACHE",
         });
       }
@@ -25,8 +62,11 @@ export async function GET(request: NextRequest) {
 
     if (forceRefresh) {
       const synced = await syncBmsMovies({ force: true });
-      return NextResponse.json({
-        movies: synced.movies,
+      const { releasedMovies, upcomingMovies } = splitAndSortMovieOptions(
+        synced.movies,
+        now
+      );
+      return formatBucketResponse(bucketParam, releasedMovies, upcomingMovies, {
         source: synced.source,
         purgedCount: synced.purgedCount,
       });
@@ -34,21 +74,27 @@ export async function GET(request: NextRequest) {
 
     const dbMovies = await prisma.bmsCachedMovie.findMany();
     if (dbMovies.length > 0) {
-      const ranked = rankAndSerializeBmsMovies(dbMovies);
+      const ranked = rankAndSerializeBmsMovies(dbMovies, now);
       if (ranked.length > 0) {
         if (redis) {
           await redis.set(BMS_MOVIES_RANKED_KEY, ranked, { ex: 300 });
         }
-        return NextResponse.json({
-          movies: ranked,
+        const { releasedMovies, upcomingMovies } = splitAndSortMovieOptions(
+          ranked,
+          now
+        );
+        return formatBucketResponse(bucketParam, releasedMovies, upcomingMovies, {
           source: "POSTGRES_CACHE",
         });
       }
     }
 
     const initialSync = await syncBmsMovies({ force: true });
-    return NextResponse.json({
-      movies: initialSync.movies,
+    const { releasedMovies, upcomingMovies } = splitAndSortMovieOptions(
+      initialSync.movies,
+      now
+    );
+    return formatBucketResponse(bucketParam, releasedMovies, upcomingMovies, {
       source: initialSync.source,
       purgedCount: initialSync.purgedCount,
     });
@@ -57,6 +103,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         movies: [],
+        releasedMovies: [],
+        upcomingMovies: [],
         source: "NONE",
         error: "Unable to load live BookMyShow Hyderabad movies.",
       },

@@ -5,7 +5,12 @@ import { Receiver } from "@upstash/qstash";
 import { ANY_THEATRE_ID } from "@/data/district-theatres";
 import { BmsTicketsOpenedEmail } from "@/emails/BmsTicketsOpenedEmail";
 import { formatDateISOToLabel } from "@/lib/alert-mapper";
+import { getCityConfig, parseCityCode, type CityCode } from "@/lib/cities";
 import { sendSingleEmail } from "@/lib/mailer";
+import {
+  batchUpdateBmsTheatreCounts,
+  runBmsMovieExpirySweep,
+} from "@/lib/movie-expiry-sweep";
 import { prisma } from "@/lib/prisma";
 import {
   fetchBmsHyderabadDirectory,
@@ -243,12 +248,14 @@ async function handlePoll(request: NextRequest) {
     });
 
     if (monitoringAlerts.length === 0) {
+      const expirySweep = await runBmsMovieExpirySweep(new Date());
       return NextResponse.json({
         status: "ok",
         httpStatus: 200,
         theatresChecked: 0,
         alertsSent: 0,
         moviesSync: moviesSyncInfo,
+        expirySweep,
       });
     }
 
@@ -275,6 +282,7 @@ async function handlePoll(request: NextRequest) {
         const dup = await prisma.bmsAlert.findFirst({
           where: {
             id: { not: alert.id },
+            city: alert.city,
             email: alert.email,
             movieId: matched.bmsSlug,
             theatreKey: alert.theatreKey,
@@ -297,17 +305,32 @@ async function handlePoll(request: NextRequest) {
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     });
 
-    const theatreByCode = new Map<string, BmsTheatreRecord>();
+    const theatresByCity = new Map<CityCode, BmsTheatreRecord[]>();
+    const theatreByCityAndKey = new Map<CityCode, Map<string, BmsTheatreRecord>>();
     for (const t of allActiveTheatres) {
-      theatreByCode.set(t.bmsVenueCode, t);
-      theatreByCode.set(`bms-${t.bmsVenueCode}`, t);
-      theatreByCode.set(t.normalizedName, t);
+      const city = parseCityCode(t.city);
+      let list = theatresByCity.get(city);
+      if (!list) {
+        list = [];
+        theatresByCity.set(city, list);
+      }
+      list.push(t);
+
+      let lookup = theatreByCityAndKey.get(city);
+      if (!lookup) {
+        lookup = new Map();
+        theatreByCityAndKey.set(city, lookup);
+      }
+      lookup.set(t.bmsVenueCode, t);
+      lookup.set(`bms-${t.bmsVenueCode}`, t);
+      lookup.set(t.normalizedName, t);
     }
 
-    // Build deduplicated (venueCode, targetDate) fetch jobs across all MONITORING bms_alerts
+    // Build deduplicated (city, venueCode, targetDate) fetch jobs across all MONITORING bms_alerts
     const fetchJobs = new Map<
       string,
       {
+        city: CityCode;
         theatre: BmsTheatreRecord;
         targetDate: string;
         alerts: typeof monitoringAlerts;
@@ -315,46 +338,59 @@ async function handlePoll(request: NextRequest) {
     >();
 
     for (const alert of monitoringAlerts) {
+      const city = parseCityCode(alert.city);
+      const cityTheatres = theatresByCity.get(city) ?? [];
+      const cityLookup = theatreByCityAndKey.get(city) ?? new Map();
+
       const targetVenues = alert.theatreIds.includes(ANY_THEATRE_ID)
-        ? allActiveTheatres.slice(0, ANY_THEATRE_SAMPLE_CAP)
+        ? cityTheatres.slice(0, ANY_THEATRE_SAMPLE_CAP)
         : alert.theatreIds
             .map(
               (code) =>
-                theatreByCode.get(code) ||
-                theatreByCode.get(code.replace(/^bms-/, ""))
+                cityLookup.get(code) ||
+                cityLookup.get(code.replace(/^bms-/, ""))
             )
             .filter((t): t is BmsTheatreRecord => Boolean(t));
 
       const effectiveVenues =
         targetVenues.length > 0
           ? targetVenues
-          : allActiveTheatres.slice(0, ANY_THEATRE_SAMPLE_CAP);
+          : cityTheatres.slice(0, ANY_THEATRE_SAMPLE_CAP);
 
       for (const theatre of effectiveVenues) {
-        const key = `${theatre.bmsVenueCode}::${alert.targetDate}`;
+        const key = `${city}::${theatre.bmsVenueCode}::${alert.targetDate}`;
         let job = fetchJobs.get(key);
         if (!job) {
-          job = { theatre, targetDate: alert.targetDate, alerts: [] };
+          job = { city, theatre, targetDate: alert.targetDate, alerts: [] };
           fetchJobs.set(key, job);
         }
         job.alerts.push(alert);
       }
     }
 
-    // Best-effort discovery of exact BMS venue URLs when any targeted theatre still uses the generic URL
-    const needsDiscovery = Array.from(fetchJobs.values()).some(
-      (job) =>
+    // Best-effort city-isolated discovery of exact BMS venue URLs when any targeted theatre uses a generic URL
+    const citiesNeedingDiscovery = new Set<CityCode>();
+    for (const job of fetchJobs.values()) {
+      const genericCityUrl = `https://in.bookmyshow.com/${getCityConfig(job.city).bmsCitySlug}/cinemas`;
+      if (
         !job.theatre.sourceUrl ||
-        job.theatre.sourceUrl === BMS_GENERIC_CINEMAS_URL
-    );
+        job.theatre.sourceUrl === BMS_GENERIC_CINEMAS_URL ||
+        job.theatre.sourceUrl === genericCityUrl
+      ) {
+        citiesNeedingDiscovery.add(job.city);
+      }
+    }
 
-    if (needsDiscovery) {
-      const dirResult = await fetchBmsHyderabadDirectory();
+    for (const city of citiesNeedingDiscovery) {
+      const genericCityUrl = `https://in.bookmyshow.com/${getCityConfig(city).bmsCitySlug}/cinemas`;
+      const dirResult = await fetchBmsHyderabadDirectory(city);
       if (dirResult.status === "ok" && dirResult.venues.length > 0) {
         for (const job of fetchJobs.values()) {
+          if (job.city !== city) continue;
           if (
             job.theatre.sourceUrl &&
-            job.theatre.sourceUrl !== BMS_GENERIC_CINEMAS_URL
+            job.theatre.sourceUrl !== BMS_GENERIC_CINEMAS_URL &&
+            job.theatre.sourceUrl !== genericCityUrl
           ) {
             continue;
           }
@@ -379,6 +415,7 @@ async function handlePoll(request: NextRequest) {
 
     const jobsList = Array.from(fetchJobs.values());
     const closedAlertIds = new Set<string>();
+    const bmsVenuesByMovieTitle = new Map<string, Set<string>>();
     let blockedHttpStatus: number | null = null;
     let blockedReason: string | null = null;
 
@@ -394,7 +431,8 @@ async function handlePoll(request: NextRequest) {
           job,
           fetchResult: await fetchBmsShowsForTheatre(
             job.theatre,
-            job.targetDate
+            job.targetDate,
+            job.city
           ),
         }))
       );
@@ -423,6 +461,17 @@ async function handlePoll(request: NextRequest) {
           .catch(() => {});
 
         if (fetchResult.shows.length === 0) continue;
+
+        for (const slot of fetchResult.shows) {
+          const key = cleanMovieTitleForMatch(slot.movieTitle);
+          if (!key) continue;
+          let venues = bmsVenuesByMovieTitle.get(key);
+          if (!venues) {
+            venues = new Set<string>();
+            bmsVenuesByMovieTitle.set(key, venues);
+          }
+          venues.add(job.theatre.bmsVenueCode);
+        }
 
         for (const alert of job.alerts) {
           if (closedAlertIds.has(alert.id)) continue;
@@ -490,6 +539,7 @@ async function handlePoll(request: NextRequest) {
             await prisma.bmsAlert.deleteMany({
               where: {
                 id: { not: alert.id },
+                city: alert.city,
                 email: alert.email,
                 movieId: alert.movieId,
                 theatreKey: alert.theatreKey,
@@ -518,6 +568,26 @@ async function handlePoll(request: NextRequest) {
       }
     }
 
+    // Update observed BMS active theatre counts (strictly inside bms_cached_movies) and sweep
+    if (bmsVenuesByMovieTitle.size > 0) {
+      const bmsMovies = await prisma.bmsCachedMovie.findMany({
+        select: { bmsSlug: true, title: true, language: true },
+      });
+      const countsBySlug = new Map<string, number>();
+      for (const [movieTitleKey, venueCodes] of bmsVenuesByMovieTitle.entries()) {
+        const matched = findBmsCachedMovieByTitle(movieTitleKey, bmsMovies);
+        if (!matched) continue;
+        const prev = countsBySlug.get(matched.bmsSlug) ?? 0;
+        if (venueCodes.size > prev) {
+          countsBySlug.set(matched.bmsSlug, venueCodes.size);
+        }
+      }
+      await batchUpdateBmsTheatreCounts(countsBySlug).catch((err) =>
+        console.error("[BMS Cron] Failed updating BMS theatre counts:", err)
+      );
+    }
+    const expirySweep = await runBmsMovieExpirySweep(new Date());
+
     if (blockedHttpStatus !== null && alertsSent === 0) {
       finalStatus = "blocked";
       finalHttpStatus = blockedHttpStatus;
@@ -534,6 +604,7 @@ async function handlePoll(request: NextRequest) {
       theatresChecked,
       alertsSent,
       moviesSync: moviesSyncInfo,
+      expirySweep,
       errorMessage,
     });
   } catch (error) {

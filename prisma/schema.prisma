@@ -22,6 +22,7 @@ enum MovieBookingStatus {
 
 model Alert {
   id           String      @id @default(cuid())
+  city         String      @default("hyderabad")
   email        String
   movieId      String
   movieTitle   String
@@ -34,14 +35,16 @@ model Alert {
   createdAt    DateTime    @default(now())
   triggeredAt  DateTime?
 
-  @@unique([email, movieId, theatreKey, targetDate, status])
+  @@unique([city, email, movieId, theatreKey, targetDate, status])
+  @@index([city])
   @@index([email])
-  @@index([status, movieId, targetDate])
+  @@index([city, status, movieId, targetDate])
 }
 
 model Theatre {
   id            String   @id @default(cuid())
-  slug          String   @unique
+  city          String   @default("hyderabad")
+  slug          String
   name          String
   area          String
   locality      String
@@ -50,30 +53,42 @@ model Theatre {
   sortOrder     Int      @default(0)
   formatTags    String[]
   keywords      String[]
+  latitude      Float?
+  longitude     Float?
   updatedAt     DateTime @updatedAt
 
-  @@index([locality, sortOrder])
+  @@unique([city, slug])
+  @@index([city])
+  @@index([city, locality, sortOrder])
 }
 
 model CachedMovie {
-  id               String             @id @default(cuid())
-  districtSlug     String             @unique
-  districtUrl      String             @default("https://www.district.in/movies?city=hyderabad")
-  title            String
-  language         String
-  posterUrl        String?
-  releaseDate      DateTime?
-  bookingStatus    MovieBookingStatus @default(COMING_SOON)
-  firstSeenAt      DateTime           @default(now())
-  lastUpdatedAt    DateTime           @updatedAt
-  isNewArrival     Boolean            @default(true)
-  activeAlertCount Int                @default(0)
-  releaseLabel     String             @default("")
-  posterGradient   String             @default("from-zinc-900 via-zinc-900 to-zinc-950")
+  id                 String             @id @default(cuid())
+  city               String             @default("hyderabad")
+  districtSlug       String             @unique
+  districtUrl        String             @default("https://www.district.in/movies?city=hyderabad")
+  title              String
+  language           String
+  posterUrl          String?
+  releaseDate        DateTime?
+  bookingStatus      MovieBookingStatus @default(COMING_SOON)
+  firstSeenAt        DateTime           @default(now())
+  lastUpdatedAt      DateTime           @updatedAt
+  isNewArrival       Boolean            @default(true)
+  activeAlertCount   Int                @default(0)
+  releaseLabel       String             @default("")
+  posterGradient     String             @default("from-zinc-900 via-zinc-900 to-zinc-950")
+  archivedAt         DateTime?
+  archiveReason      String?
+  expiresAt          DateTime?
+  activeTheatreCount Int                @default(0)
+  keepActiveOverride Boolean            @default(false)
 
+  @@index([city])
   @@index([firstSeenAt])
   @@index([bookingStatus, lastUpdatedAt])
   @@index([releaseDate])
+  @@index([archivedAt, expiresAt])
 }
 
 // =============================================================================
@@ -94,6 +109,7 @@ enum BmsMovieBookingStatus {
 
 model BmsAlert {
   id           String         @id @default(cuid())
+  city         String         @default("hyderabad")
   email        String
   movieId      String         @map("movie_id")
   movieTitle   String         @map("movie_title")
@@ -108,37 +124,47 @@ model BmsAlert {
 
   dispatches BmsAlertDispatch[]
 
-  @@unique([email, movieId, theatreKey, targetDate, status])
+  @@unique([city, email, movieId, theatreKey, targetDate, status])
+  @@index([city])
   @@index([email])
-  @@index([status, movieId, targetDate])
+  @@index([city, status, movieId, targetDate])
   @@map("bms_alerts")
 }
 
 model BmsCachedMovie {
-  id               String                @id @default(cuid())
-  bmsSlug          String                @unique @map("bms_slug")
-  bmsUrl           String                @default("https://in.bookmyshow.com/explore/movies-hyderabad") @map("bms_url")
-  title            String
-  language         String
-  posterUrl        String?               @map("poster_url")
-  releaseDate      DateTime?             @map("release_date") @db.Timestamptz(6)
-  bookingStatus    BmsMovieBookingStatus @default(COMING_SOON) @map("booking_status")
-  firstSeenAt      DateTime              @default(now()) @map("first_seen_at") @db.Timestamptz(6)
-  lastUpdatedAt    DateTime              @updatedAt @map("last_updated_at") @db.Timestamptz(6)
-  isNewArrival     Boolean               @default(true) @map("is_new_arrival")
-  activeAlertCount Int                   @default(0) @map("active_alert_count")
-  releaseLabel     String                @default("") @map("release_label")
-  posterGradient   String                @default("from-zinc-900 via-zinc-900 to-zinc-950") @map("poster_gradient")
+  id                 String                @id @default(cuid())
+  city               String                @default("hyderabad")
+  bmsSlug            String                @unique @map("bms_slug")
+  bmsUrl             String                @default("https://in.bookmyshow.com/explore/movies-hyderabad") @map("bms_url")
+  title              String
+  language           String
+  posterUrl          String?               @map("poster_url")
+  releaseDate        DateTime?             @map("release_date") @db.Timestamptz(6)
+  bookingStatus      BmsMovieBookingStatus @default(COMING_SOON) @map("booking_status")
+  firstSeenAt        DateTime              @default(now()) @map("first_seen_at") @db.Timestamptz(6)
+  lastUpdatedAt      DateTime              @updatedAt @map("last_updated_at") @db.Timestamptz(6)
+  isNewArrival       Boolean               @default(true) @map("is_new_arrival")
+  activeAlertCount   Int                   @default(0) @map("active_alert_count")
+  releaseLabel       String                @default("") @map("release_label")
+  posterGradient     String                @default("from-zinc-900 via-zinc-900 to-zinc-950") @map("poster_gradient")
+  archivedAt         DateTime?             @map("archived_at") @db.Timestamptz(6)
+  archiveReason      String?               @map("archive_reason")
+  expiresAt          DateTime?             @map("expires_at") @db.Timestamptz(6)
+  activeTheatreCount Int                   @default(0) @map("active_theatre_count")
+  keepActiveOverride Boolean               @default(false) @map("keep_active_override")
 
+  @@index([city])
   @@index([firstSeenAt])
   @@index([bookingStatus, lastUpdatedAt])
   @@index([releaseDate])
+  @@index([archivedAt, expiresAt])
   @@map("bms_cached_movies")
 }
 
 model BmsTheatre {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  bmsVenueCode   String    @unique @map("bms_venue_code")
+  city           String    @default("hyderabad")
+  bmsVenueCode   String    @map("bms_venue_code")
   name           String
   normalizedName String    @map("normalized_name")
   areaOrLocality String?   @map("area_or_locality")
@@ -158,14 +184,17 @@ model BmsTheatre {
 
   subscriptions BmsWatchSubscription[]
 
-  @@index([isActive, areaOrLocality])
-  @@index([locality, sortOrder])
+  @@unique([city, bmsVenueCode])
+  @@index([city])
+  @@index([city, isActive, areaOrLocality])
+  @@index([city, locality, sortOrder])
   @@index([normalizedName])
   @@map("bms_theatres")
 }
 
 model BmsWatchSubscription {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  city         String   @default("hyderabad")
   email        String
   bmsTheatreId String   @map("bms_theatre_id") @db.Uuid
   movieQuery   String?  @map("movie_query")
@@ -176,6 +205,7 @@ model BmsWatchSubscription {
   theatre    BmsTheatre         @relation(fields: [bmsTheatreId], references: [id], onDelete: Cascade)
   dispatches BmsAlertDispatch[]
 
+  @@index([city])
   @@index([email])
   @@index([bmsTheatreId])
   @@index([isActive, bmsTheatreId])

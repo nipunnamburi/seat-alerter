@@ -64,6 +64,7 @@ async function handleCloseAlert(
     await prisma.alert.deleteMany({
       where: {
         id: { not: existing.id },
+        city: existing.city,
         email: existing.email,
         movieId: existing.movieId,
         theatreKey: existing.theatreKey,

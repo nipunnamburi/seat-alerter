@@ -1,3 +1,4 @@
+import { getCityConfig, type CityCode } from "@/lib/cities";
 import {
   parseBmsDirectoryLinks,
   parseBmsVenueHtml,
@@ -78,8 +79,11 @@ export function detectBlockedResponse(
 
 function buildTargetUrl(
   theatre: BmsTheatreRecord,
-  showDateYYYYMMDD: string
+  showDateYYYYMMDD: string,
+  bmsCitySlug: string = "hyderabad"
 ): string {
+  const refererUrl = `${BMS_BASE_URL}/${bmsCitySlug}/cinemas`;
+  const cityCode = bmsCitySlug === "bangalore" ? "bang" : "hyd";
   if (theatre.sourceUrl && theatre.sourceUrl.includes("/buytickets/")) {
     if (/\/\d{8}(?:[/?#]|$)/.test(theatre.sourceUrl)) {
       return theatre.sourceUrl.replace(/\/\d{8}(?=[/?#]|$)/, `/${showDateYYYYMMDD}`);
@@ -88,6 +92,7 @@ function buildTargetUrl(
   }
   if (
     theatre.sourceUrl &&
+    theatre.sourceUrl !== refererUrl &&
     theatre.sourceUrl !== BMS_REFERER_URL &&
     theatre.sourceUrl.startsWith("http")
   ) {
@@ -95,7 +100,7 @@ function buildTargetUrl(
   }
   return `${BMS_BASE_URL}/buytickets/${encodeURIComponent(
     theatre.bmsVenueCode
-  )}/cinema-hyd-${encodeURIComponent(theatre.bmsVenueCode)}-MT/${showDateYYYYMMDD}`;
+  )}/cinema-${cityCode}-${encodeURIComponent(theatre.bmsVenueCode)}-MT/${showDateYYYYMMDD}`;
 }
 
 export async function performBmsFetch(targetUrl: string): Promise<Response> {
@@ -158,14 +163,16 @@ export async function performBmsFetch(targetUrl: string): Promise<Response> {
 
 export async function fetchBmsShowsForTheatre(
   theatre: BmsTheatreRecord,
-  showDateISO?: string
+  showDateISO?: string,
+  city?: CityCode | string
 ): Promise<BmsFetchResult> {
+  const bmsCitySlug = getCityConfig(city ?? theatre.city).bmsCitySlug;
   const resolvedDateISO =
     showDateISO && /^\d{4}-\d{2}-\d{2}$/.test(showDateISO)
       ? showDateISO
       : new Date().toISOString().slice(0, 10);
   const compactDate = resolvedDateISO.replace(/-/g, "");
-  const targetUrl = buildTargetUrl(theatre, compactDate);
+  const targetUrl = buildTargetUrl(theatre, compactDate, bmsCitySlug);
 
   let lastErrorReason = "Unknown fetch error";
   let lastHttpStatus: number | undefined;
@@ -220,13 +227,17 @@ export async function fetchBmsShowsForTheatre(
   };
 }
 
-export async function fetchBmsHyderabadDirectory(): Promise<
+export async function fetchBmsHyderabadDirectory(
+  city?: CityCode | string
+): Promise<
   | { status: "ok"; venues: BmsDirectoryVenueLink[] }
   | { status: "blocked"; httpStatus: number; reason: string }
   | { status: "error"; httpStatus?: number; reason: string }
 > {
+  const bmsCitySlug = getCityConfig(city).bmsCitySlug;
+  const directoryUrl = `${BMS_BASE_URL}/${bmsCitySlug}/cinemas`;
   try {
-    const response = await performBmsFetch(BMS_REFERER_URL);
+    const response = await performBmsFetch(directoryUrl);
     const body = await response.text();
     const blockCheck = detectBlockedResponse(response.status, body);
     if (blockCheck.blocked) {

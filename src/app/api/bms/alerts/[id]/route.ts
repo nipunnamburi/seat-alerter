@@ -63,6 +63,7 @@ async function handleCloseBmsAlert(
     await prisma.bmsAlert.deleteMany({
       where: {
         id: { not: existing.id },
+        city: existing.city,
         email: existing.email,
         movieId: existing.movieId,
         theatreKey: existing.theatreKey,

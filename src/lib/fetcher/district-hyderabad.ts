@@ -6,6 +6,12 @@ import {
   DISTRICT_THEATRES,
 } from "@/data/district-theatres";
 import type { ShowtimeBadge } from "@/emails/TicketsOpenedEmail";
+import { getCityConfig, type CityCode } from "@/lib/cities";
+import {
+  ARCHIVE_REASON_THIRD_WEEKEND_EXPIRED,
+  getThirdWeekendExpiryIST,
+} from "@/lib/movie-expiry";
+import { runDistrictMovieExpirySweep } from "@/lib/movie-expiry-sweep";
 import {
   getStaleCutoffDate,
   isWithin48Hours,
@@ -227,15 +233,17 @@ export function findCachedMovieByTitle<
   return null;
 }
 
-function buildDistrictHeaders(): Record<string, string> {
+function buildDistrictHeaders(
+  citySlug: string = DISTRICT_CITY
+): Record<string, string> {
   return {
     "User-Agent":
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     Accept:
       "text/html,application/xhtml+xml,application/json,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-IN,en;q=0.9",
-    "x-city": DISTRICT_CITY,
-    Cookie: `city=${DISTRICT_CITY};`,
+    "x-city": citySlug,
+    Cookie: `city=${citySlug};`,
   };
 }
 
@@ -266,7 +274,10 @@ function hasDistrictProxyConfigured(): boolean {
  * Fetches a District page directly, via a scraping/template proxy (`DISTRICT_PROXY_URL` / `SCRAPER_API_KEY`),
  * or via an HTTP/HTTPS forward proxy (`http://user:pass@host:port`) using undici's ProxyAgent.
  */
-async function fetchDistrictPage(url: string): Promise<Response> {
+async function fetchDistrictPage(
+  url: string,
+  citySlug: string = DISTRICT_CITY
+): Promise<Response> {
   const { proxyUrl, scraperApiKey } = getActiveDistrictProxyConfig();
 
   if (proxyUrl) {
@@ -295,7 +306,7 @@ async function fetchDistrictPage(url: string): Promise<Response> {
 
     const res = await undiciFetch(url, {
       dispatcher: cachedProxyDispatcher as InstanceType<typeof ProxyAgent>,
-      headers: buildDistrictHeaders(),
+      headers: buildDistrictHeaders(citySlug),
       signal: AbortSignal.timeout(20000),
     });
     return res as unknown as Response;
@@ -312,7 +323,7 @@ async function fetchDistrictPage(url: string): Promise<Response> {
   }
 
   return fetch(url, {
-    headers: buildDistrictHeaders(),
+    headers: buildDistrictHeaders(citySlug),
     signal: AbortSignal.timeout(8000),
     cache: "no-store",
   });
@@ -832,6 +843,14 @@ async function fetchTmdbIndiaBackup(
         const langCode = (m.original_language || "te").toLowerCase();
         const language = TMDB_LANG_MAP[langCode] || "Telugu";
         const releaseDate = parseDateSafe(m.release_date);
+        // Skip TMDB fallback movies whose 3rd theatrical weekend has already ended
+        if (
+          releaseDate &&
+          releaseDate.getTime() <= now.getTime() &&
+          now.getTime() >= getThirdWeekendExpiryIST(releaseDate).getTime()
+        ) {
+          return;
+        }
         const releaseIso = m.release_date || "";
         const bookingStatus: MovieBookingStatus =
           releaseIso && releaseIso <= todayIso ? "BOOKINGS_OPEN" : "COMING_SOON";
@@ -1179,23 +1198,24 @@ function buildSimulatedDistrictVenues(
 export function buildDistrictMovieUrl(
   movieSlug: string,
   targetDate?: string,
-  frmtid?: string
+  frmtid?: string,
+  citySlug: string = DISTRICT_CITY
 ): string {
   const { baseSlug } = splitMovieSlug(movieSlug);
   if (baseSlug.startsWith("tmdb-") || baseSlug.startsWith("custom-")) {
-    return DISTRICT_HYDERABAD_HOME_URL;
+    return `${DISTRICT_BASE_URL}/movies?city=${encodeURIComponent(citySlug)}`;
   }
 
   let pathSlug = baseSlug;
-  if (pathSlug.includes(`-movie-tickets-in-${DISTRICT_CITY}`)) {
+  if (pathSlug.includes(`-movie-tickets-in-${citySlug}`)) {
     // Already city-qualified
   } else if (pathSlug.includes("-movie-tickets-")) {
     pathSlug = pathSlug.replace(
       "-movie-tickets-",
-      `-movie-tickets-in-${DISTRICT_CITY}-`
+      `-movie-tickets-in-${citySlug}-`
     );
   } else {
-    pathSlug = `${pathSlug}-movie-tickets-in-${DISTRICT_CITY}`;
+    pathSlug = `${pathSlug}-movie-tickets-in-${citySlug}`;
   }
 
   // District movie URLs require uppercase MV prefix (lowercase -mv123 returns 404)
@@ -1219,18 +1239,29 @@ function computeSha256(data: unknown): string {
 /**
  * Mode B: Showtime & Theatre Availability Checker exclusively on District (`district.in`).
  * Supports language-scoped polling (`slug::language` via `?frmtid=...&fromdate=...`),
- * optional Apify fallback (`APIFY_TOKEN`), and Redis hash caching (`district_hash:{movieSlug}:{targetDate}`).
+ * city-specific slug routing (`hyderabad` | `bengaluru`), optional Apify fallback,
+ * and Redis hash caching.
  */
 export async function fetchDistrictShowtimes(
   movieSlug: string,
   targetDate: string,
-  options?: { forceSimulate?: boolean; preferredTheatreIds?: string[] }
+  options?: {
+    city?: CityCode;
+    forceSimulate?: boolean;
+    preferredTheatreIds?: string[];
+  }
 ): Promise<DistrictShowtimePollResult> {
+  const citySlug = getCityConfig(options?.city).districtCitySlug;
   const simulateEnabled =
     options?.forceSimulate || process.env.SIMULATE_OPEN === "true";
 
   const { baseSlug, targetLanguage } = splitMovieSlug(movieSlug);
-  const districtUrl = buildDistrictMovieUrl(movieSlug, targetDate);
+  const districtUrl = buildDistrictMovieUrl(
+    movieSlug,
+    targetDate,
+    undefined,
+    citySlug
+  );
   let venues: DistrictShowtimeVenue[] = [];
   let source: DistrictShowtimePollResult["source"] = "NONE";
 
@@ -1242,10 +1273,15 @@ export async function fetchDistrictShowtimes(
     );
     source = "SIMULATED";
   } else {
-    const cityQualifiedUrl = buildDistrictMovieUrl(baseSlug, targetDate);
+    const cityQualifiedUrl = buildDistrictMovieUrl(
+      baseSlug,
+      targetDate,
+      undefined,
+      citySlug
+    );
     const directSlugUrl = `${DISTRICT_BASE_URL}/movies/${encodeURIComponent(
       baseSlug
-    )}?city=${encodeURIComponent(DISTRICT_CITY)}&fromdate=${encodeURIComponent(
+    )}?city=${encodeURIComponent(citySlug)}&fromdate=${encodeURIComponent(
       targetDate
     )}`;
     const candidateUrls =
@@ -1257,7 +1293,7 @@ export async function fetchDistrictShowtimes(
 
     for (const url of candidateUrls) {
       try {
-        const res = await fetchDistrictPage(url);
+        const res = await fetchDistrictPage(url, citySlug);
         if (!res.ok) continue;
 
         const html = await res.text();
@@ -1402,7 +1438,7 @@ export async function fetchDistrictShowtimes(
   let changed = venues.length > 0;
 
   if (redis) {
-    const hashKey = getDistrictHashKey(movieSlug, targetDate);
+    const hashKey = getDistrictHashKey(movieSlug, targetDate, citySlug);
     const previousHash = await redis.get<string>(hashKey);
     changed = previousHash !== payloadHash && venues.length > 0;
     if (previousHash !== payloadHash) {
@@ -1441,7 +1477,11 @@ export function findMatchingVenueForAlert(
 
 const MISSING_GRACE_MS = 24 * 60 * 60 * 1000;
 
-async function purgeStaleCachedMovies(
+/**
+ * Soft-archives stale District cached movies instead of hard-deleting them.
+ * Respects `keepActiveOverride = true`.
+ */
+async function archiveStaleCachedMovies(
   now: Date,
   options?: {
     source: MovieDataSource;
@@ -1464,14 +1504,14 @@ async function purgeStaleCachedMovies(
     options?.source === "DISTRICT_LIVE" &&
     options.discoveredSlugs.length >= 10
   ) {
-    // 1. Remove legacy un-suffixed entries replaced by ::language entries
+    // 1. Soft-archive legacy un-suffixed entries replaced by ::language entries
     orConditions.push({
       AND: [
         { districtSlug: { notIn: options.discoveredSlugs } },
         { NOT: { districtSlug: { contains: "::" } } },
       ],
     });
-    // 2. Remove movies whose theatrical run ended (not seen on District for > 24h or past release window)
+    // 2. Soft-archive movies not seen on District for > 24h or past release window
     orConditions.push({
       AND: [
         { districtSlug: { notIn: options.discoveredSlugs } },
@@ -1485,12 +1525,18 @@ async function purgeStaleCachedMovies(
     });
   }
 
-  const deletedStale = await prisma.cachedMovie.deleteMany({
+  const archivedStale = await prisma.cachedMovie.updateMany({
     where: {
+      archivedAt: null,
+      keepActiveOverride: false,
       OR: orConditions as never,
     },
+    data: {
+      archivedAt: now,
+      archiveReason: ARCHIVE_REASON_THIRD_WEEKEND_EXPIRED,
+    },
   });
-  return deletedStale.count;
+  return archivedStale.count;
 }
 
 export async function flushDistrictMovieCaches(): Promise<void> {
@@ -1557,7 +1603,7 @@ export async function syncDistrictMovies(options?: {
     `[syncDistrictMovies] city=${DISTRICT_CITY} source=${source} discovered=${discovered.length}`
   );
 
-  const purgedCount = await purgeStaleCachedMovies(now, {
+  const archivedLegacyCount = await archiveStaleCachedMovies(now, {
     source,
     discoveredSlugs: discovered.map((item) => item.districtSlug),
   });
@@ -1586,6 +1632,7 @@ export async function syncDistrictMovies(options?: {
     releaseDate: Date | null;
     bookingStatus: MovieBookingStatus;
     firstSeenAt: Date;
+    expiresAt: Date;
     isNewArrival: boolean;
     activeAlertCount: number;
     releaseLabel: string;
@@ -1600,6 +1647,7 @@ export async function syncDistrictMovies(options?: {
       language: string;
       posterUrl: string | null;
       releaseDate: Date | null;
+      expiresAt?: Date;
       bookingStatus: MovieBookingStatus;
       isNewArrival: boolean;
       activeAlertCount: number;
@@ -1613,6 +1661,7 @@ export async function syncDistrictMovies(options?: {
     const activeAlertCount = demandByMovie.get(item.districtSlug) ?? 0;
 
     if (!existing) {
+      const anchor = item.releaseDate ?? now;
       toCreate.push({
         districtSlug: item.districtSlug,
         districtUrl: item.districtUrl,
@@ -1622,6 +1671,7 @@ export async function syncDistrictMovies(options?: {
         releaseDate: item.releaseDate,
         bookingStatus: item.bookingStatus,
         firstSeenAt: now,
+        expiresAt: getThirdWeekendExpiryIST(anchor),
         isNewArrival: true,
         activeAlertCount,
         releaseLabel: item.releaseLabel,
@@ -1631,6 +1681,12 @@ export async function syncDistrictMovies(options?: {
       const transitionedToOpen =
         existing.bookingStatus === "COMING_SOON" &&
         item.bookingStatus === "BOOKINGS_OPEN";
+      const resolvedReleaseDate = item.releaseDate ?? existing.releaseDate;
+      const shouldRecomputeExpiry =
+        !existing.expiresAt ||
+        (item.releaseDate &&
+          (!existing.releaseDate ||
+            item.releaseDate.getTime() !== existing.releaseDate.getTime()));
 
       toUpdate.push({
         districtSlug: item.districtSlug,
@@ -1639,7 +1695,14 @@ export async function syncDistrictMovies(options?: {
           title: item.title,
           language: item.language,
           posterUrl: item.posterUrl ?? existing.posterUrl,
-          releaseDate: item.releaseDate ?? existing.releaseDate,
+          releaseDate: resolvedReleaseDate,
+          ...(shouldRecomputeExpiry
+            ? {
+                expiresAt: getThirdWeekendExpiryIST(
+                  resolvedReleaseDate ?? existing.firstSeenAt
+                ),
+              }
+            : {}),
           bookingStatus: item.bookingStatus,
           isNewArrival: isWithin48Hours(existing.firstSeenAt, now),
           activeAlertCount,
@@ -1669,6 +1732,9 @@ export async function syncDistrictMovies(options?: {
       )
     );
   }
+
+  const sweepSummary = await runDistrictMovieExpirySweep(now);
+  const purgedCount = archivedLegacyCount + sweepSummary.archived;
 
   const allCached = await prisma.cachedMovie.findMany();
   const ranked = rankAndSerializeMovies(allCached, now);

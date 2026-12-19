@@ -12,6 +12,7 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:seed": "npx tsx prisma/seed.ts",
+    "db:seed:bengaluru": "npx tsx prisma/seed-bengaluru.ts",
     "bms:migrate": "npx tsx scripts/migrate-bms.ts",
     "bms:seed": "npx tsx scripts/seed-bms-theatres.ts"
   },

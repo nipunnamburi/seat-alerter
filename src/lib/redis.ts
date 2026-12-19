@@ -28,8 +28,12 @@ export function getDailyCounterKey(date = new Date()): string {
 
 export function getDistrictHashKey(
   movieSlug: string,
-  targetDate: string
+  targetDate: string,
+  city?: string
 ): string {
+  if (city && city !== "hyderabad") {
+    return `district_hash:${city}:${movieSlug}:${targetDate}`;
+  }
   return `district_hash:${movieSlug}:${targetDate}`;
 }
 

@@ -1,17 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { formatTheatreSelectionSummary } from "@/data/district-theatres";
+import {
+  ANY_THEATRE_ID,
+  DISTRICT_THEATRES,
+  formatTheatreSelectionSummary,
+} from "@/data/district-theatres";
+import { BENGALURU_DISTRICT_THEATRES } from "@/data/bengaluru-theatres";
 import { AlertConfirmedEmail } from "@/emails/AlertConfirmedEmail";
-import { formatDateISOToLabel, mapPrismaAlertToDTO } from "@/lib/alert-mapper";
+import {
+  formatDateISOToLabel,
+  mapPrismaAlertToDTO,
+  type AlertMovieMeta,
+} from "@/lib/alert-mapper";
+import { parseCityCode, type CityCode } from "@/lib/cities";
 import {
   findCachedMovieByTitle,
   invalidateDistrictMoviesCache,
 } from "@/lib/fetcher/district-hyderabad";
 import { sendSingleEmail } from "@/lib/mailer";
+import { classifyMovieWindow } from "@/lib/movie-window";
 import { prisma } from "@/lib/prisma";
 import { APP_URL } from "@/lib/resend";
 
 const createAlertSchema = z.object({
+  city: z.enum(["hyderabad", "bengaluru"]).optional().default("hyderabad"),
   movieId: z.string().min(1, "Movie ID is required"),
   movieTitle: z.string().min(1, "Movie title is required"),
   theatreIds: z
@@ -26,6 +38,34 @@ const createAlertSchema = z.object({
   email: z.string().trim().toLowerCase().email("Valid email is required"),
 });
 
+async function validateTheatreIdsForCity(
+  city: CityCode,
+  theatreIds: string[]
+): Promise<{ valid: boolean; invalidIds: string[] }> {
+  const specificIds = theatreIds.filter((id) => id !== ANY_THEATRE_ID);
+  if (specificIds.length === 0) {
+    return { valid: true, invalidIds: [] };
+  }
+
+  const cityDbTheatres = await prisma.theatre.findMany({
+    where: { city },
+    select: { slug: true },
+  });
+
+  const allowedSet =
+    cityDbTheatres.length > 0
+      ? new Set(cityDbTheatres.map((t) => t.slug))
+      : new Set(
+          (city === "bengaluru"
+            ? BENGALURU_DISTRICT_THEATRES
+            : DISTRICT_THEATRES
+          ).map((t) => t.id)
+        );
+
+  const invalidIds = specificIds.filter((id) => !allowedSet.has(id));
+  return { valid: invalidIds.length === 0, invalidIds };
+}
+
 const emailQuerySchema = z.object({
   email: z.string().trim().toLowerCase().email("Valid email is required"),
 });
@@ -33,6 +73,7 @@ const emailQuerySchema = z.object({
 export async function GET(request: NextRequest) {
   try {
     const emailParam = request.nextUrl.searchParams.get("email") ?? "";
+    const cityParam = request.nextUrl.searchParams.get("city");
     const parsed = emailQuerySchema.safeParse({ email: emailParam });
     if (!parsed.success) {
       return NextResponse.json(
@@ -41,16 +82,53 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const filterByCity =
+      cityParam && cityParam.toLowerCase() !== "all"
+        ? parseCityCode(cityParam)
+        : undefined;
+
     const alerts = await prisma.alert.findMany({
       where: {
         email: parsed.data.email,
         status: { in: ["MONITORING", "TRIGGERED_CLOSED"] },
+        ...(filterByCity ? { city: filterByCity } : {}),
       },
       orderBy: { createdAt: "desc" },
     });
 
+    const movieIds = Array.from(new Set(alerts.map((a) => a.movieId)));
+    const movieMetaBySlug = new Map<string, AlertMovieMeta>();
+    if (movieIds.length > 0) {
+      const now = new Date();
+      const movieRows = await prisma.cachedMovie.findMany({
+        where: { districtSlug: { in: movieIds } },
+        select: {
+          districtSlug: true,
+          releaseDate: true,
+          firstSeenAt: true,
+          expiresAt: true,
+          archivedAt: true,
+          archiveReason: true,
+          activeTheatreCount: true,
+          keepActiveOverride: true,
+        },
+      });
+      for (const movie of movieRows) {
+        const window = classifyMovieWindow(movie, now);
+        const isArchived = window.bucket === "EXPIRED";
+        movieMetaBySlug.set(movie.districtSlug, {
+          movieStatus: isArchived ? "ARCHIVED" : "ACTIVE",
+          archiveReason: isArchived
+            ? movie.archiveReason || "THIRD_WEEKEND_EXPIRED"
+            : null,
+        });
+      }
+    }
+
     return NextResponse.json({
-      alerts: alerts.map((a) => mapPrismaAlertToDTO(a)),
+      alerts: alerts.map((a) =>
+        mapPrismaAlertToDTO(a, undefined, movieMetaBySlug.get(a.movieId))
+      ),
     });
   } catch (error) {
     console.error("GET /api/alerts error:", error);
@@ -72,13 +150,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { movieId, movieTitle, theatreIds, theatreNames, targetDate, email } =
-      parsed.data;
+    const {
+      city,
+      movieId,
+      movieTitle,
+      theatreIds,
+      theatreNames,
+      targetDate,
+      email,
+    } = parsed.data;
+
+    const theatreCheck = await validateTheatreIdsForCity(city, theatreIds);
+    if (!theatreCheck.valid) {
+      return NextResponse.json(
+        {
+          error: `Selected theatre(s) do not belong to ${city}: ${theatreCheck.invalidIds.join(", ")}`,
+        },
+        { status: 400 }
+      );
+    }
 
     // If user entered a custom movie or TMDB ID, resolve immediately if District already lists it
     let resolvedMovieId = movieId;
     if (movieId.startsWith("custom-") || movieId.startsWith("tmdb-")) {
       const cachedMovies = await prisma.cachedMovie.findMany({
+        where: { archivedAt: null },
         select: { districtSlug: true, title: true, language: true },
       });
       const matched = findCachedMovieByTitle(movieTitle, cachedMovies);
@@ -93,6 +189,7 @@ export async function POST(request: NextRequest) {
 
     const existing = await prisma.alert.findFirst({
       where: {
+        city,
         email,
         movieId: resolvedMovieId,
         theatreKey,
@@ -115,6 +212,7 @@ export async function POST(request: NextRequest) {
 
     const created = await prisma.alert.create({
       data: {
+        city,
         email,
         movieId: resolvedMovieId,
         movieTitle,
@@ -133,7 +231,9 @@ export async function POST(request: NextRequest) {
     await invalidateDistrictMoviesCache();
 
     const targetDateLabel = formatDateISOToLabel(targetDate);
-    const manageUrl = `${APP_URL}/?manageEmail=${encodeURIComponent(
+    const manageUrl = `${APP_URL}/?city=${encodeURIComponent(
+      city
+    )}&manageEmail=${encodeURIComponent(
       email
     )}&token=${encodeURIComponent(created.manageToken)}`;
 

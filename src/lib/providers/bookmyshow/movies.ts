@@ -1,7 +1,8 @@
 import * as cheerio from "cheerio";
 import type { BmsCachedMovie, BmsMovieBookingStatus } from "@prisma/client";
+import { getThirdWeekendExpiryIST } from "@/lib/movie-expiry";
+import { runBmsMovieExpirySweep } from "@/lib/movie-expiry-sweep";
 import {
-  getStaleCutoffDate,
   isWithin48Hours,
   rankAndSerializeMovies,
 } from "@/lib/movies/rank-movies";
@@ -100,6 +101,7 @@ export function rankAndSerializeBmsMovies(
   return rankAndSerializeMovies(
     movies.map((m) => ({
       id: m.id,
+      city: m.city,
       districtSlug: m.bmsSlug,
       districtUrl: m.bmsUrl,
       title: m.title,
@@ -113,6 +115,11 @@ export function rankAndSerializeBmsMovies(
       activeAlertCount: m.activeAlertCount,
       releaseLabel: m.releaseLabel,
       posterGradient: m.posterGradient,
+      archivedAt: m.archivedAt,
+      archiveReason: m.archiveReason,
+      expiresAt: m.expiresAt,
+      activeTheatreCount: m.activeTheatreCount,
+      keepActiveOverride: m.keepActiveOverride,
     })),
     now
   );
@@ -259,11 +266,13 @@ function extractMoviesFromBmsHtml(html: string): DiscoveredBmsMovie[] {
   return discovered;
 }
 
-async function fetchTmdbIndiaMoviesFallback(): Promise<DiscoveredBmsMovie[]> {
+async function fetchTmdbIndiaMoviesFallback(
+  now = new Date()
+): Promise<DiscoveredBmsMovie[]> {
   const tmdbKey = process.env.TMDB_API_KEY?.trim();
   if (!tmdbKey) return [];
 
-  const today = new Date();
+  const today = new Date(now);
   const futureDate = new Date(today);
   futureDate.setDate(today.getDate() + 45);
   const pastDate = new Date(today);
@@ -307,7 +316,21 @@ async function fetchTmdbIndiaMoviesFallback(): Promise<DiscoveredBmsMovie[]> {
         if (seen.has(slug)) continue;
         seen.add(slug);
 
-        const releaseDate = m.release_date ? new Date(m.release_date) : null;
+        const parsedReleaseDate = m.release_date
+          ? new Date(m.release_date)
+          : null;
+        const validReleaseDate =
+          parsedReleaseDate && !Number.isNaN(parsedReleaseDate.getTime())
+            ? parsedReleaseDate
+            : null;
+        // Skip TMDB fallback movies whose 3rd theatrical weekend has already ended
+        if (
+          validReleaseDate &&
+          validReleaseDate.getTime() <= now.getTime() &&
+          now.getTime() >= getThirdWeekendExpiryIST(validReleaseDate).getTime()
+        ) {
+          continue;
+        }
         collected.push({
           bmsSlug: slug,
           bmsUrl: BMS_EXPLORE_MOVIES_URL,
@@ -316,10 +339,7 @@ async function fetchTmdbIndiaMoviesFallback(): Promise<DiscoveredBmsMovie[]> {
           posterUrl: m.poster_path
             ? `https://image.tmdb.org/t/p/w342${m.poster_path}`
             : null,
-          releaseDate:
-            releaseDate && !Number.isNaN(releaseDate.getTime())
-              ? releaseDate
-              : null,
+          releaseDate: validReleaseDate,
           bookingStatus: ep.status,
           releaseLabel: lang,
           posterGradient: pickGradient(slug),
@@ -375,58 +395,128 @@ export async function syncBmsMovies(options?: {
     // Fallback to TMDB below
   }
 
+  const now = new Date();
+
   if (discovered.length === 0) {
-    const tmdb = await fetchTmdbIndiaMoviesFallback();
+    const tmdb = await fetchTmdbIndiaMoviesFallback(now);
     if (tmdb.length > 0) {
       discovered = tmdb;
       source = "TMDB_INDIA_FALLBACK";
     }
   }
 
-  const now = new Date();
-  const staleCutoff = getStaleCutoffDate(now);
+  const existingRows = await prisma.bmsCachedMovie.findMany({
+    select: {
+      bmsSlug: true,
+      firstSeenAt: true,
+      releaseDate: true,
+      expiresAt: true,
+      posterUrl: true,
+    },
+  });
+  const existingBySlug = new Map(existingRows.map((r) => [r.bmsSlug, r]));
+
+  const toCreate: {
+    bmsSlug: string;
+    bmsUrl: string;
+    title: string;
+    language: string;
+    posterUrl: string | null;
+    releaseDate: Date | null;
+    expiresAt: Date;
+    bookingStatus: BmsMovieBookingStatus;
+    releaseLabel: string;
+    posterGradient: string;
+    firstSeenAt: Date;
+    isNewArrival: boolean;
+  }[] = [];
+
+  const toUpdate: {
+    bmsSlug: string;
+    data: {
+      bmsUrl: string;
+      title: string;
+      language: string;
+      posterUrl: string | null;
+      releaseDate: Date | null;
+      expiresAt?: Date;
+      bookingStatus: BmsMovieBookingStatus;
+      releaseLabel: string;
+      posterGradient: string;
+      isNewArrival: boolean;
+    };
+  }[] = [];
 
   for (const item of discovered) {
-    const existing = await prisma.bmsCachedMovie.findUnique({
-      where: { bmsSlug: item.bmsSlug },
-      select: { firstSeenAt: true },
-    });
-
-    await prisma.bmsCachedMovie.upsert({
-      where: { bmsSlug: item.bmsSlug },
-      update: {
-        bmsUrl: item.bmsUrl,
-        title: item.title,
-        language: item.language,
-        posterUrl: item.posterUrl,
-        releaseDate: item.releaseDate,
-        bookingStatus: item.bookingStatus,
-        releaseLabel: item.releaseLabel,
-        posterGradient: item.posterGradient,
-        isNewArrival: existing ? isWithin48Hours(existing.firstSeenAt, now) : true,
-      },
-      create: {
+    const existing = existingBySlug.get(item.bmsSlug);
+    if (!existing) {
+      toCreate.push({
         bmsSlug: item.bmsSlug,
         bmsUrl: item.bmsUrl,
         title: item.title,
         language: item.language,
         posterUrl: item.posterUrl,
         releaseDate: item.releaseDate,
+        expiresAt: getThirdWeekendExpiryIST(item.releaseDate ?? now),
         bookingStatus: item.bookingStatus,
         releaseLabel: item.releaseLabel,
         posterGradient: item.posterGradient,
         firstSeenAt: now,
         isNewArrival: true,
-      },
+      });
+    } else {
+      const resolvedReleaseDate = item.releaseDate ?? existing.releaseDate;
+      const shouldRecomputeExpiry =
+        !existing.expiresAt ||
+        (item.releaseDate &&
+          (!existing.releaseDate ||
+            item.releaseDate.getTime() !== existing.releaseDate.getTime()));
+
+      toUpdate.push({
+        bmsSlug: item.bmsSlug,
+        data: {
+          bmsUrl: item.bmsUrl,
+          title: item.title,
+          language: item.language,
+          posterUrl: item.posterUrl ?? existing.posterUrl,
+          releaseDate: resolvedReleaseDate,
+          ...(shouldRecomputeExpiry
+            ? {
+                expiresAt: getThirdWeekendExpiryIST(
+                  resolvedReleaseDate ?? existing.firstSeenAt
+                ),
+              }
+            : {}),
+          bookingStatus: item.bookingStatus,
+          releaseLabel: item.releaseLabel,
+          posterGradient: item.posterGradient,
+          isNewArrival: isWithin48Hours(existing.firstSeenAt, now),
+        },
+      });
+    }
+  }
+
+  if (toCreate.length > 0) {
+    await prisma.bmsCachedMovie.createMany({
+      data: toCreate,
+      skipDuplicates: true,
     });
   }
 
-  const purged = await prisma.bmsCachedMovie.deleteMany({
-    where: {
-      bookingStatus: { not: "BOOKINGS_OPEN" },
-      releaseDate: { lt: staleCutoff },
-    },
-  });
+  const BATCH_SIZE = 10;
+  for (let i = 0; i < toUpdate.length; i += BATCH_SIZE) {
+    const batch = toUpdate.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      batch.map((entry) =>
+        prisma.bmsCachedMovie.update({
+          where: { bmsSlug: entry.bmsSlug },
+          data: entry.data,
+        })
+      )
+    );
+  }
+
+  const sweepSummary = await runBmsMovieExpirySweep(now);
 
   const allMovies = await prisma.bmsCachedMovie.findMany();
   const ranked = rankAndSerializeBmsMovies(allMovies, now);
@@ -446,7 +536,7 @@ export async function syncBmsMovies(options?: {
     synced: true,
     source: source === "NONE" && ranked.length > 0 ? "POSTGRES_CACHE" : source,
     count: ranked.length,
-    purgedCount: purged.count,
+    purgedCount: sweepSummary.archived,
     movies: ranked,
   };
 }

@@ -1,3 +1,4 @@
+import type { CityCode } from "@/lib/cities";
 import type { TheatreLocality, TheatreOption, TheatreVenueType } from "@/types/alert";
 
 export interface BmsSeedVenueInput {
@@ -10,6 +11,7 @@ export interface BmsSeedVenueInput {
 
 export interface BmsApiTheatreRow {
   id: string;
+  city?: string;
   bmsVenueCode: string;
   name: string;
   normalizedName: string;
@@ -19,6 +21,8 @@ export interface BmsApiTheatreRow {
   venueType?: string;
   formatTags?: string[];
   keywords?: string[];
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export function toBmsVenueCode(name: string): string {
@@ -294,13 +298,16 @@ export function mapBmsApiTheatresToOptions(
 
     return {
       id: row.bmsVenueCode || row.id,
+      city: (row.city === "bengaluru" ? "bengaluru" : "hyderabad") as CityCode,
       name: row.name,
-      area: row.areaOrLocality || "Hyderabad",
+      area: row.areaOrLocality || (row.city === "bengaluru" ? "Bengaluru" : "Hyderabad"),
       locality,
       localityLabel,
       venueType,
       formatTags,
       keywords,
+      latitude: row.latitude ?? null,
+      longitude: row.longitude ?? null,
     };
   });
 }
