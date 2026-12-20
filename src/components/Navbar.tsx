@@ -171,7 +171,7 @@ export function Navbar({
               alt="Seat Alerter logo"
               className="h-8 w-8 rounded-xl object-contain ring-1 ring-white/10"
             />
-            <span className="text-[15px] font-semibold tracking-[-0.02em] text-zinc-50 sm:text-base">
+            <span className="hidden sm:inline text-[15px] font-semibold tracking-[-0.02em] text-zinc-50 sm:text-base">
               Seat <span className={theme.accentText}>Alerter</span>
             </span>
           </Link>
