@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Receiver } from "@upstash/qstash";
+import { extractLanguageFromMovieId } from "@/emails/TicketAlertEmail";
 import { TicketsOpenedEmail } from "@/emails/TicketsOpenedEmail";
 import { formatDateISOToLabel } from "@/lib/alert-mapper";
-import { parseCityCode, type CityCode } from "@/lib/cities";
+import { getCityConfig, parseCityCode, type CityCode } from "@/lib/cities";
 import {
   fetchDistrictShowtimes,
   findCachedMovieByTitle,
@@ -23,6 +24,7 @@ import {
   getDailyEmailLimit,
   redis,
 } from "@/lib/redis";
+import { APP_URL } from "@/lib/resend";
 
 export const maxDuration = 60;
 
@@ -232,6 +234,14 @@ async function handleCronCheck(request: NextRequest) {
           continue;
         }
 
+        const cityConfig = getCityConfig(alert.city);
+        const language = extractLanguageFromMovieId(alert.movieId);
+        const manageUrl = `${APP_URL}/?city=${encodeURIComponent(
+          cityConfig.code
+        )}&manageEmail=${encodeURIComponent(
+          alert.email
+        )}&token=${encodeURIComponent(alert.manageToken)}`;
+
         emailBatch.push({
           alertId: alert.id,
           city: alert.city,
@@ -241,13 +251,16 @@ async function handleCronCheck(request: NextRequest) {
           targetDate: alert.targetDate,
           payload: {
             to: alert.email,
-            subject: `🎟️ Tickets Just Opened on District: ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
+            subject: `🎟️ Tickets Just Opened on District (${cityConfig.label}): ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
             react: TicketsOpenedEmail({
+              city: cityConfig.label,
               movieTitle: alert.movieTitle,
+              language,
               theatreName: matchedVenue.theatreName,
               targetDateLabel: formatDateISOToLabel(alert.targetDate),
               showtimes: matchedVenue.showtimes,
               districtUrl: matchedVenue.districtUrl,
+              manageUrl,
             }),
           },
         });

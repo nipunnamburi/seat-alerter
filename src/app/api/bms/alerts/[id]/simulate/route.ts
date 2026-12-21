@@ -1,14 +1,14 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { BmsTicketsOpenedEmail } from "@/emails/BmsTicketsOpenedEmail";
+import { extractLanguageFromMovieId } from "@/emails/TicketAlertEmail";
 import { formatDateISOToLabel } from "@/lib/alert-mapper";
 import { mapBmsAlertToDTO } from "@/lib/bms-alert-mapper";
+import { getCityConfig } from "@/lib/cities";
 import { sendSingleEmail } from "@/lib/mailer";
 import { prisma } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
-
-const BMS_EXPLORE_MOVIES_URL =
-  "https://in.bookmyshow.com/explore/movies-hyderabad";
+import { APP_URL } from "@/lib/resend";
 
 async function acquireBmsAlertSentLock(alertId: string): Promise<boolean> {
   if (!redis) return true;
@@ -38,6 +38,17 @@ export async function POST(
       return NextResponse.json({ error: "Alert not found" }, { status: 404 });
     }
 
+    const cityConfig = getCityConfig(alert.city);
+    const language = extractLanguageFromMovieId(alert.movieId);
+    const exploreUrl = `https://in.bookmyshow.com/explore/movies-${encodeURIComponent(
+      cityConfig.bmsCitySlug
+    )}`;
+    const manageUrl = `${APP_URL}/bookmyshow-theatres?city=${encodeURIComponent(
+      cityConfig.code
+    )}&manageEmail=${encodeURIComponent(
+      alert.email
+    )}&token=${encodeURIComponent(alert.manageToken)}`;
+
     const showtimes = [
       "07:15 AM",
       "11:00 AM",
@@ -46,7 +57,7 @@ export async function POST(
       "10:15 PM",
     ];
     const targetDateLabel = formatDateISOToLabel(alert.targetDate);
-    const theatreName = alert.theatreNames[0] || "Hyderabad Theatres";
+    const theatreName = alert.theatreNames[0] || `${cityConfig.label} Theatres`;
 
     let emailSent = false;
     let emailProvider: string | undefined;
@@ -56,14 +67,17 @@ export async function POST(
     if (lockAcquired) {
       const mailResult = await sendSingleEmail({
         to: alert.email,
-        subject: `[BookMyShow] Tickets Just Opened: ${alert.movieTitle} (${targetDateLabel})!`,
+        subject: `[BookMyShow] Tickets Just Opened (${cityConfig.label}): ${alert.movieTitle} (${targetDateLabel})!`,
         react: BmsTicketsOpenedEmail({
+          city: cityConfig.label,
           theatreName,
           movieTitle: alert.movieTitle,
+          language,
           showDateLabel: targetDateLabel,
           showTimes: showtimes,
           format: "4K Laser • Dolby Atmos",
-          bookingUrl: BMS_EXPLORE_MOVIES_URL,
+          bookingUrl: exploreUrl,
+          manageUrl,
         }),
       });
       emailSent = mailResult.sent;
@@ -103,7 +117,7 @@ export async function POST(
     });
 
     const dto = mapBmsAlertToDTO(updated, showtimes);
-    dto.districtUrl = BMS_EXPLORE_MOVIES_URL;
+    dto.districtUrl = exploreUrl;
 
     return NextResponse.json({
       alert: dto,

@@ -43,7 +43,26 @@ const TMDB_LANG_MAP: Record<string, string> = {
   ml: "Malayalam",
   kn: "Kannada",
   ja: "Japanese",
+  bn: "Bengali",
+  mr: "Marathi",
+  pa: "Punjabi",
+  gu: "Gujarati",
+  ko: "Korean",
+  or: "Odia",
+  as: "Assamese",
 };
+
+const RELEVANT_HYD_LANGUAGES = new Set([
+  "Telugu",
+  "Hindi",
+  "English",
+  "Tamil",
+  "Malayalam",
+  "Kannada",
+]);
+
+const UPCOMING_WINDOW_DAYS = 90;
+const FALLBACK_SYNC_THROTTLE_TTL_SECONDS = 60;
 
 interface DiscoveredDistrictMovie {
   districtSlug: string;
@@ -131,6 +150,13 @@ function normalizeLanguage(raw: string | undefined): string {
   if (val === "ml" || val.includes("malayalam")) return "Malayalam";
   if (val === "kn" || val.includes("kannada")) return "Kannada";
   if (val === "ja" || val.includes("japanese")) return "Japanese";
+  if (val === "bn" || val.includes("bengali")) return "Bengali";
+  if (val === "mr" || val.includes("marathi")) return "Marathi";
+  if (val === "pa" || val.includes("punjabi")) return "Punjabi";
+  if (val === "gu" || val.includes("gujarati")) return "Gujarati";
+  if (val === "ko" || val.includes("korean")) return "Korean";
+  if (val === "or" || val.includes("odia") || val.includes("oriya")) return "Odia";
+  if (val === "as" || val.includes("assamese")) return "Assamese";
   return raw?.trim() || "Telugu";
 }
 
@@ -242,6 +268,8 @@ function buildDistrictHeaders(
     Accept:
       "text/html,application/xhtml+xml,application/json,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-IN,en;q=0.9",
+    Referer: `${DISTRICT_BASE_URL}/`,
+    "Cache-Control": "no-cache",
     "x-city": citySlug,
     Cookie: `city=${citySlug};`,
   };
@@ -322,11 +350,29 @@ async function fetchDistrictPage(
     });
   }
 
-  return fetch(url, {
-    headers: buildDistrictHeaders(citySlug),
-    signal: AbortSignal.timeout(8000),
-    cache: "no-store",
-  });
+  const directFetch = async () =>
+    fetch(url, {
+      headers: buildDistrictHeaders(citySlug),
+      signal: AbortSignal.timeout(12000),
+      cache: "no-store",
+    });
+
+  try {
+    const res = await directFetch();
+    if (res.status >= 500) {
+      await new Promise((r) => setTimeout(r, 400));
+      return directFetch();
+    }
+    return res;
+  } catch (err) {
+    // One fast retry on transient timeout/network blip
+    console.warn(
+      `[fetchDistrictPage] retry after direct error url=${url}:`,
+      err instanceof Error ? err.message : String(err)
+    );
+    await new Promise((r) => setTimeout(r, 400));
+    return directFetch();
+  }
 }
 
 interface DiscoveredMovieGroup {
@@ -429,17 +475,86 @@ function upsertMovieGroup(
 }
 
 /**
- * Recursively collects candidate movie objects embedded inside District's Next.js `__NEXT_DATA__` payload.
+ * Extracts `MovieData` JSON objects from Next.js App Router RSC chunks
+ * (`self.__next_f.push([1, "..."])`) used on District's `/movies/?city=...` page.
+ */
+function extractMovieDataObjectsFromNextF(html: string): unknown[] {
+  const results: unknown[] = [];
+  const marker = '"MovieData":{';
+
+  for (const match of html.matchAll(/self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g)) {
+    let decoded: string;
+    try {
+      decoded = JSON.parse(`"${match[1]}"`) as string;
+    } catch {
+      continue;
+    }
+    if (!decoded.includes(marker)) continue;
+
+    let searchIdx = 0;
+    while (searchIdx < decoded.length) {
+      const markerIdx = decoded.indexOf(marker, searchIdx);
+      if (markerIdx === -1) break;
+      const objStart = markerIdx + marker.length - 1; // points to '{'
+
+      let depth = 0;
+      let inString = false;
+      let escaped = false;
+      let objEnd = -1;
+
+      for (let i = objStart; i < decoded.length; i++) {
+        const ch = decoded[i];
+        if (inString) {
+          if (escaped) {
+            escaped = false;
+          } else if (ch === "\\") {
+            escaped = true;
+          } else if (ch === '"') {
+            inString = false;
+          }
+          continue;
+        }
+        if (ch === '"') {
+          inString = true;
+        } else if (ch === "{") {
+          depth += 1;
+        } else if (ch === "}") {
+          depth -= 1;
+          if (depth === 0) {
+            objEnd = i + 1;
+            break;
+          }
+        }
+      }
+
+      if (objEnd === -1) break;
+      const rawObj = decoded.slice(objStart, objEnd);
+      try {
+        results.push(JSON.parse(rawObj) as unknown);
+      } catch {
+        // Ignore malformed fragment
+      }
+      searchIdx = objEnd;
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Recursively collects candidate movie objects embedded inside District's Next.js
+ * `__NEXT_DATA__` or App Router RSC `MovieData` payloads.
  */
 function extractMoviesFromJsonTree(
   node: unknown,
-  groups: Map<string, DiscoveredMovieGroup>
+  groups: Map<string, DiscoveredMovieGroup>,
+  options?: { upcomingOnly?: boolean; maxUpcomingMs?: number }
 ): void {
   if (!node || typeof node !== "object") return;
 
   if (Array.isArray(node)) {
     for (const item of node) {
-      extractMoviesFromJsonTree(item, groups);
+      extractMoviesFromJsonTree(item, groups, options);
     }
     return;
   }
@@ -515,6 +630,34 @@ function extractMoviesFromJsonTree(
         }
       }
 
+      const releaseDate =
+        parseDateSafe(record.release_date) ?? parseDateSafe(record.releaseDate);
+
+      // For the upcoming-only catalog page, keep only relevant Hyderabad languages within the horizon
+      if (options?.upcomingOnly) {
+        if (
+          options.maxUpcomingMs &&
+          releaseDate &&
+          releaseDate.getTime() > options.maxUpcomingMs
+        ) {
+          return;
+        }
+        const combinedLangs = new Set([...languages, ...variantLanguages]);
+        const filteredLangs = Array.from(combinedLangs).filter((l) =>
+          RELEVANT_HYD_LANGUAGES.has(l)
+        );
+        if (filteredLangs.length === 0) {
+          return;
+        }
+        languages.clear();
+        for (const l of filteredLangs) languages.add(l);
+        const filteredVariants = variantLanguages.filter((l) =>
+          RELEVANT_HYD_LANGUAGES.has(l)
+        );
+        variantLanguages.length = 0;
+        variantLanguages.push(...filteredVariants);
+      }
+
       const posterUrl =
         typeof record.image === "string"
           ? record.image
@@ -526,9 +669,6 @@ function extractMoviesFromJsonTree(
                 ? record.imageUrl
                 : null;
 
-      const releaseDate =
-        parseDateSafe(record.release_date) ?? parseDateSafe(record.releaseDate);
-
       const statusText = String(
         record.bookingStatus || record.status || ""
       ).toUpperCase();
@@ -538,7 +678,7 @@ function extractMoviesFromJsonTree(
         title: rawTitle.trim(),
         posterUrl,
         releaseDate,
-        hasBookNow: statusText.includes("OPEN"),
+        hasBookNow: options?.upcomingOnly ? false : statusText.includes("OPEN"),
         languages: Array.from(languages),
         variantLanguages,
         gradientIndex: groups.size,
@@ -548,7 +688,7 @@ function extractMoviesFromJsonTree(
 
   for (const val of Object.values(record)) {
     if (val && typeof val === "object") {
-      extractMoviesFromJsonTree(val, groups);
+      extractMoviesFromJsonTree(val, groups, options);
     }
   }
 }
@@ -561,12 +701,25 @@ function extractMoviesFromJsonTree(
  */
 export async function fetchDistrictMovies(): Promise<DiscoveredDistrictMovie[]> {
   const groups = new Map<string, DiscoveredMovieGroup>();
+  const now = new Date();
+  const maxUpcomingMs =
+    now.getTime() + UPCOMING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+
+  // Note: malayalam-movies-tickets-in-hyderabad and kannada-movies-tickets-in-hyderabad return 404.
+  // Malayalam & Kannada releases are captured via /movies/?city=hyderabad and upcoming-movies-in-hyderabad.
   const endpoints: {
     url: string;
     hintLanguage?: string;
+    upcomingOnly?: boolean;
   }[] = [
     {
       url: `${DISTRICT_BASE_URL}/movies/?city=${encodeURIComponent(DISTRICT_CITY)}`,
+    },
+    {
+      url: `${DISTRICT_BASE_URL}/movies/upcoming-movies-in-${encodeURIComponent(
+        DISTRICT_CITY
+      )}`,
+      upcomingOnly: true,
     },
     {
       url: `${DISTRICT_BASE_URL}/movies/telugu-movies-tickets-in-${encodeURIComponent(
@@ -581,12 +734,6 @@ export async function fetchDistrictMovies(): Promise<DiscoveredDistrictMovie[]> 
       hintLanguage: "Tamil",
     },
     {
-      url: `${DISTRICT_BASE_URL}/movies/malayalam-movies-tickets-in-${encodeURIComponent(
-        DISTRICT_CITY
-      )}`,
-      hintLanguage: "Malayalam",
-    },
-    {
       url: `${DISTRICT_BASE_URL}/movies/hindi-movies-tickets-in-${encodeURIComponent(
         DISTRICT_CITY
       )}`,
@@ -598,115 +745,149 @@ export async function fetchDistrictMovies(): Promise<DiscoveredDistrictMovie[]> 
       )}`,
       hintLanguage: "English",
     },
-    {
-      url: `${DISTRICT_BASE_URL}/movies/kannada-movies-tickets-in-${encodeURIComponent(
-        DISTRICT_CITY
-      )}`,
-      hintLanguage: "Kannada",
-    },
   ];
 
   await Promise.allSettled(
     endpoints.map(async (ep) => {
+      const shortPath = ep.url.replace(DISTRICT_BASE_URL, "");
       try {
         const res = await fetchDistrictPage(ep.url);
 
-        if (!res.ok) return;
+        if (!res.ok) {
+          console.warn(
+            `[fetchDistrictMovies] ${shortPath} HTTP ${res.status}`
+          );
+          return;
+        }
         const html = await res.text();
-        if (!html || html.length < 100) return;
+        if (!html || html.length < 100) {
+          console.warn(
+            `[fetchDistrictMovies] ${shortPath} empty body (${html?.length ?? 0} bytes)`
+          );
+          return;
+        }
 
         const $ = cheerio.load(html);
+        const beforeCount = groups.size;
 
-        // 1. Parse Next.js __NEXT_DATA__ SSR payload (has release_date, all languages[], movie_variants[])
+        // 1a. Parse Next.js __NEXT_DATA__ SSR payload (language pages & upcoming page)
         const nextDataRaw = $("#__NEXT_DATA__").html();
         if (nextDataRaw) {
           try {
             const parsedJson = JSON.parse(nextDataRaw) as unknown;
-            extractMoviesFromJsonTree(parsedJson, groups);
+            extractMoviesFromJsonTree(parsedJson, groups, {
+              upcomingOnly: ep.upcomingOnly,
+              maxUpcomingMs,
+            });
           } catch {
             // Ignore invalid __NEXT_DATA__ JSON
           }
+        } else {
+          // 1b. Parse Next.js App Router RSC payload (`self.__next_f.push`) used on `/movies/?city=...`
+          const rscMovieObjects = extractMovieDataObjectsFromNextF(html);
+          for (const obj of rscMovieObjects) {
+            extractMoviesFromJsonTree(obj, groups, {
+              upcomingOnly: ep.upcomingOnly,
+              maxUpcomingMs,
+            });
+          }
         }
 
-        // 2. Parse HTML movie cards (captures Book Now status & any cards without __NEXT_DATA__)
-        $("a[href*='/movies/']").each((idx, el) => {
-          const href = $(el).attr("href") || "";
-          const slugMatch = href.match(/\/movies\/([a-z0-9-]+)(?:\?|$)/i);
-          if (!slugMatch) return;
+        // 2. Parse HTML movie cards on non-upcoming pages (captures Book Now status & any cards without JSON)
+        if (!ep.upcomingOnly) {
+          $("a[href*='/movies/']").each((idx, el) => {
+            const href = $(el).attr("href") || "";
+            const slugMatch = href.match(/\/movies\/([a-z0-9-]+)(?:\?|$)/i);
+            if (!slugMatch) return;
 
-          const rawSlug = slugMatch[1].toLowerCase();
-          if (
-            rawSlug.includes("-in-") &&
-            !rawSlug.includes(`-in-${DISTRICT_CITY}-`)
-          ) {
-            return;
-          }
-
-          const hasCardElement =
-            $(el).find("h2, h3, h4, h5").length > 0 ||
-            $(el).find("img").length > 0;
-          if (!hasCardElement) return;
-
-          const title =
-            $(el).find("h2, h3, h4, h5").first().text().trim() ||
-            $(el).find("img").first().attr("alt")?.trim() ||
-            "";
-          if (!title || title.length < 2) return;
-          if (isClassicReReleaseTitle(title)) return;
-
-          const canonicalSlug = canonicalizeDistrictMovieSlug(rawSlug);
-          const metaSpans = $(el)
-            .find("span, p")
-            .map((__, c) => $(c).text().trim())
-            .get();
-          const metaJoined = metaSpans.join(" | ");
-
-          let cardLanguage: string | null = null;
-          const langPipeMatch = metaJoined.match(
-            /\|\s*([A-Za-z]+)(?:\s+(?:and|\+)\s+\d+\s+more)?/i
-          );
-          if (langPipeMatch) {
-            const candidate = langPipeMatch[1];
+            const rawSlug = slugMatch[1].toLowerCase();
             if (
-              /^(telugu|hindi|english|tamil|malayalam|kannada|japanese)$/i.test(
-                candidate
-              )
+              rawSlug.includes("-in-") &&
+              !rawSlug.includes(`-in-${DISTRICT_CITY}-`)
             ) {
-              cardLanguage = normalizeLanguage(candidate);
+              return;
             }
-          }
-          if (!cardLanguage) {
-            if (/\bTelugu\b/i.test(metaJoined)) cardLanguage = "Telugu";
-            else if (/\bTamil\b/i.test(metaJoined)) cardLanguage = "Tamil";
-            else if (/\bMalayalam\b/i.test(metaJoined)) cardLanguage = "Malayalam";
-            else if (/\bHindi\b/i.test(metaJoined)) cardLanguage = "Hindi";
-            else if (/\bEnglish\b/i.test(metaJoined)) cardLanguage = "English";
-            else if (/\bKannada\b/i.test(metaJoined)) cardLanguage = "Kannada";
-            else if (ep.hintLanguage) cardLanguage = ep.hintLanguage;
-          }
 
-          const hasBookNow = /\bbook now\b/i.test(metaJoined);
-          const posterUrl = $(el).find("img").first().attr("src") || null;
+            const hasCardElement =
+              $(el).find("h2, h3, h4, h5").length > 0 ||
+              $(el).find("img").length > 0;
+            if (!hasCardElement) return;
 
-          upsertMovieGroup(groups, {
-            canonicalSlug,
-            title,
-            posterUrl,
-            releaseDate: null,
-            hasBookNow,
-            languages: cardLanguage ? [cardLanguage] : [],
-            htmlOpenLanguages:
-              hasBookNow && cardLanguage ? [cardLanguage] : [],
-            gradientIndex: idx,
+            const title =
+              $(el).find("h2, h3, h4, h5").first().text().trim() ||
+              $(el).find("img").first().attr("alt")?.trim() ||
+              "";
+            if (!title || title.length < 2) return;
+            if (isClassicReReleaseTitle(title)) return;
+
+            const canonicalSlug = canonicalizeDistrictMovieSlug(rawSlug);
+            const metaSpans = $(el)
+              .find("span, p")
+              .map((__, c) => $(c).text().trim())
+              .get();
+            const metaJoined = metaSpans.join(" | ");
+
+            let cardLanguage: string | null = null;
+            const langPipeMatch = metaJoined.match(
+              /\|\s*([A-Za-z]+)(?:\s+(?:and|\+)\s+\d+\s+more)?/i
+            );
+            if (langPipeMatch) {
+              const candidate = langPipeMatch[1];
+              if (
+                /^(telugu|hindi|english|tamil|malayalam|kannada|japanese|bengali|marathi|punjabi|gujarati|korean|odia|assamese)$/i.test(
+                  candidate
+                )
+              ) {
+                cardLanguage = normalizeLanguage(candidate);
+              }
+            }
+            if (!cardLanguage) {
+              if (/\bTelugu\b/i.test(metaJoined)) cardLanguage = "Telugu";
+              else if (/\bTamil\b/i.test(metaJoined)) cardLanguage = "Tamil";
+              else if (/\bMalayalam\b/i.test(metaJoined)) cardLanguage = "Malayalam";
+              else if (/\bHindi\b/i.test(metaJoined)) cardLanguage = "Hindi";
+              else if (/\bEnglish\b/i.test(metaJoined)) cardLanguage = "English";
+              else if (/\bKannada\b/i.test(metaJoined)) cardLanguage = "Kannada";
+              else if (/\bBengali\b/i.test(metaJoined)) cardLanguage = "Bengali";
+              else if (/\bMarathi\b/i.test(metaJoined)) cardLanguage = "Marathi";
+              else if (/\bPunjabi\b/i.test(metaJoined)) cardLanguage = "Punjabi";
+              else if (/\bGujarati\b/i.test(metaJoined)) cardLanguage = "Gujarati";
+              else if (/\bKorean\b/i.test(metaJoined)) cardLanguage = "Korean";
+              else if (/\bOdia\b/i.test(metaJoined)) cardLanguage = "Odia";
+              else if (/\bAssamese\b/i.test(metaJoined)) cardLanguage = "Assamese";
+              else if (ep.hintLanguage) cardLanguage = ep.hintLanguage;
+            }
+
+            const hasBookNow = /\bbook now\b/i.test(metaJoined);
+            const posterUrl = $(el).find("img").first().attr("src") || null;
+
+            upsertMovieGroup(groups, {
+              canonicalSlug,
+              title,
+              posterUrl,
+              releaseDate: null,
+              hasBookNow,
+              languages: cardLanguage ? [cardLanguage] : [],
+              htmlOpenLanguages:
+                hasBookNow && cardLanguage ? [cardLanguage] : [],
+              gradientIndex: idx,
+            });
           });
-        });
-      } catch {
-        // Network error or timeout on endpoint
+        }
+
+        console.info(
+          `[fetchDistrictMovies] ${shortPath} HTTP ${res.status} bytes=${html.length} mode=${nextDataRaw ? "NEXT_DATA" : "RSC"} added=${groups.size - beforeCount}`
+        );
+      } catch (err) {
+        console.warn(
+          `[fetchDistrictMovies] ${shortPath} failed:`,
+          err instanceof Error ? err.message : String(err)
+        );
       }
     })
   );
 
-  const staleCutoffMs = getStaleCutoffDate(new Date()).getTime();
+  const staleCutoffMs = getStaleCutoffDate(now).getTime();
   const expanded: DiscoveredDistrictMovie[] = [];
 
   for (const group of groups.values()) {
@@ -715,6 +896,15 @@ export async function fetchDistrictMovies(): Promise<DiscoveredDistrictMovie[]> 
       !group.hasBookNow &&
       group.releaseDate &&
       group.releaseDate.getTime() < staleCutoffMs
+    ) {
+      continue;
+    }
+
+    // Also skip movies whose 3rd theatrical weekend has already ended
+    if (
+      group.releaseDate &&
+      group.releaseDate.getTime() <= now.getTime() &&
+      now.getTime() >= getThirdWeekendExpiryIST(group.releaseDate).getTime()
     ) {
       continue;
     }
@@ -1504,14 +1694,18 @@ async function archiveStaleCachedMovies(
     options?.source === "DISTRICT_LIVE" &&
     options.discoveredSlugs.length >= 10
   ) {
-    // 1. Soft-archive legacy un-suffixed entries replaced by ::language entries
+    // 1. Immediately soft-archive TMDB fallback rows once live District data succeeds
+    orConditions.push({
+      districtSlug: { startsWith: "tmdb-" },
+    });
+    // 2. Soft-archive legacy un-suffixed entries replaced by ::language entries
     orConditions.push({
       AND: [
         { districtSlug: { notIn: options.discoveredSlugs } },
         { NOT: { districtSlug: { contains: "::" } } },
       ],
     });
-    // 2. Soft-archive movies not seen on District for > 24h or past release window
+    // 3. Soft-archive movies not seen on District for > 24h or past release window
     orConditions.push({
       AND: [
         { districtSlug: { notIn: options.discoveredSlugs } },
@@ -1622,6 +1816,24 @@ export async function syncDistrictMovies(options?: {
   const existingBySlug = new Map(
     existingRows.map((row) => [row.districtSlug, row])
   );
+
+  // When falling back to TMDB, skip candidates that duplicate already-active District titles
+  if (source === "TMDB_INDIA_FALLBACK") {
+    const activeDistrictTitles = new Set(
+      existingRows
+        .filter(
+          (row) =>
+            !row.archivedAt &&
+            !row.districtSlug.startsWith("tmdb-") &&
+            !row.districtSlug.startsWith("custom-")
+        )
+        .map((row) => normalizeMovieTitle(row.title))
+        .filter(Boolean)
+    );
+    discovered = discovered.filter(
+      (item) => !activeDistrictTitles.has(normalizeMovieTitle(item.title))
+    );
+  }
 
   const toCreate: {
     districtSlug: string;
@@ -1741,12 +1953,17 @@ export async function syncDistrictMovies(options?: {
 
   if (redis) {
     const proxied = hasDistrictProxyConfigured();
-    const rankedTtl = proxied
-      ? PROXIED_RANKED_CACHE_TTL_SECONDS
-      : RANKED_CACHE_TTL_SECONDS;
-    const syncTtl = proxied
-      ? PROXIED_SYNC_THROTTLE_TTL_SECONDS
-      : SYNC_THROTTLE_TTL_SECONDS;
+    const isLive = source === "DISTRICT_LIVE";
+    const rankedTtl = isLive
+      ? proxied
+        ? PROXIED_RANKED_CACHE_TTL_SECONDS
+        : RANKED_CACHE_TTL_SECONDS
+      : FALLBACK_SYNC_THROTTLE_TTL_SECONDS;
+    const syncTtl = isLive
+      ? proxied
+        ? PROXIED_SYNC_THROTTLE_TTL_SECONDS
+        : SYNC_THROTTLE_TTL_SECONDS
+      : FALLBACK_SYNC_THROTTLE_TTL_SECONDS;
 
     if (ranked.length > 0) {
       await redis.set(HYD_MOVIES_RANKED_KEY, ranked, {

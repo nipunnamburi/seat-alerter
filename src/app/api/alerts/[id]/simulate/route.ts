@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { extractLanguageFromMovieId } from "@/emails/TicketAlertEmail";
 import { TicketsOpenedEmail } from "@/emails/TicketsOpenedEmail";
 import { formatDateISOToLabel, mapPrismaAlertToDTO } from "@/lib/alert-mapper";
+import { getCityConfig } from "@/lib/cities";
 import {
-  DISTRICT_HYDERABAD_HOME_URL,
   fetchDistrictShowtimes,
   findMatchingVenueForAlert,
 } from "@/lib/fetcher/district-hyderabad";
 import { sendSingleEmail } from "@/lib/mailer";
 import { prisma } from "@/lib/prisma";
 import { acquireAlertSentLock } from "@/lib/redis";
+import { APP_URL } from "@/lib/resend";
 
 export async function POST(
   _request: NextRequest,
@@ -29,10 +31,16 @@ export async function POST(
       return NextResponse.json({ error: "Alert not found" }, { status: 404 });
     }
 
+    const cityConfig = getCityConfig(alert.city);
+    const language = extractLanguageFromMovieId(alert.movieId);
     const pollResult = await fetchDistrictShowtimes(
       alert.movieId,
       alert.targetDate,
-      { forceSimulate: true, preferredTheatreIds: alert.theatreIds }
+      {
+        city: cityConfig.code,
+        forceSimulate: true,
+        preferredTheatreIds: alert.theatreIds,
+      }
     );
 
     const matchedVenue =
@@ -40,30 +48,39 @@ export async function POST(
       pollResult.venues[0];
 
     const showtimes = matchedVenue?.showtimes ?? [
-      { time: "07:15 AM", format: "DOLBY ATMOS" },
-      { time: "11:00 AM", format: "DOLBY ATMOS" },
-      { time: "02:45 PM", format: "4DX" },
-      { time: "06:30 PM", format: "DOLBY ATMOS" },
+      { time: "07:15 AM", format: "DOLBY ATMOS", availableSeats: 42 },
+      { time: "11:00 AM", format: "DOLBY ATMOS", availableSeats: 118 },
+      { time: "02:45 PM", format: "4DX", availableSeats: 86 },
+      { time: "06:30 PM", format: "DOLBY ATMOS", availableSeats: 24 },
     ];
 
     const districtUrl =
-      matchedVenue?.districtUrl || DISTRICT_HYDERABAD_HOME_URL;
+      matchedVenue?.districtUrl ||
+      `https://www.district.in/movies?city=${encodeURIComponent(cityConfig.districtCitySlug)}`;
+    const manageUrl = `${APP_URL}/?city=${encodeURIComponent(
+      cityConfig.code
+    )}&manageEmail=${encodeURIComponent(
+      alert.email
+    )}&token=${encodeURIComponent(alert.manageToken)}`;
 
     let emailSent = false;
     const lockAcquired = await acquireAlertSentLock(alert.id);
     if (lockAcquired) {
       const mailResult = await sendSingleEmail({
         to: alert.email,
-        subject: `🎟️ Tickets Just Opened on District: ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
+        subject: `🎟️ Tickets Just Opened on District (${cityConfig.label}): ${alert.movieTitle} (${formatDateISOToLabel(alert.targetDate)})!`,
         react: TicketsOpenedEmail({
+          city: cityConfig.label,
           movieTitle: alert.movieTitle,
+          language,
           theatreName:
             matchedVenue?.theatreName ||
             alert.theatreNames[0] ||
-            "Hyderabad Theatres",
+            `${cityConfig.label} Theatres`,
           targetDateLabel: formatDateISOToLabel(alert.targetDate),
           showtimes,
           districtUrl,
+          manageUrl,
         }),
       });
       emailSent = mailResult.sent;

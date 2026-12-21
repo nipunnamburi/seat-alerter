@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { Receiver } from "@upstash/qstash";
 import { ANY_THEATRE_ID } from "@/data/district-theatres";
 import { BmsTicketsOpenedEmail } from "@/emails/BmsTicketsOpenedEmail";
+import { extractLanguageFromMovieId } from "@/emails/TicketAlertEmail";
 import { formatDateISOToLabel } from "@/lib/alert-mapper";
 import { getCityConfig, parseCityCode, type CityCode } from "@/lib/cities";
 import { sendSingleEmail } from "@/lib/mailer";
@@ -28,6 +29,7 @@ import {
   canSendDailyEmails,
   redis,
 } from "@/lib/redis";
+import { APP_URL } from "@/lib/resend";
 
 export const maxDuration = 60;
 
@@ -513,22 +515,34 @@ async function handlePoll(request: NextRequest) {
 
           const dispatchId = insertedRows[0].id;
           const showDateLabel = formatDateISOToLabel(matchedSlot.showDate);
+          const cityConfig = getCityConfig(alert.city);
+          const language = extractLanguageFromMovieId(alert.movieId);
           const bookingUrl =
             matchedSlot.bookingUrl ||
             job.theatre.sourceUrl ||
-            BMS_GENERIC_CINEMAS_URL;
+            (cityConfig.code === "bengaluru"
+              ? "https://in.bookmyshow.com/bengaluru/cinemas"
+              : BMS_GENERIC_CINEMAS_URL);
+          const manageUrl = `${APP_URL}/bookmyshow-theatres?city=${encodeURIComponent(
+            cityConfig.code
+          )}&manageEmail=${encodeURIComponent(
+            alert.email
+          )}&token=${encodeURIComponent(alert.manageToken)}`;
 
           const sendResult = await sendSingleEmail({
             to: alert.email,
-            subject: `[BookMyShow] Tickets Just Opened: ${alert.movieTitle} at ${job.theatre.name} (${showDateLabel})`,
+            subject: `[BookMyShow] Tickets Just Opened (${cityConfig.label}): ${alert.movieTitle} at ${job.theatre.name} (${showDateLabel})`,
             react: BmsTicketsOpenedEmail({
+              city: cityConfig.label,
               theatreName: job.theatre.name,
               areaOrLocality: job.theatre.areaOrLocality,
               movieTitle: alert.movieTitle,
+              language,
               showDateLabel,
               showTimes: matchedSlot.showTimes,
               format: matchedSlot.format,
               bookingUrl,
+              manageUrl,
             }),
           });
 

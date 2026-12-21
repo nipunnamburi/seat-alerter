@@ -49,6 +49,18 @@ export function mapBookingStatusToDisplay(
   return "Upcoming";
 }
 
+function normalizeTitleForDedupe(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/\(\d{4}\)/g, " ")
+    .replace(
+      /\((telugu|hindi|english|tamil|malayalam|kannada|japanese|bengali|marathi|punjabi|gujarati|korean|odia|assamese)\)/gi,
+      " "
+    )
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
 /**
  * Serializes and splits movies into:
  * - `releasedMovies`: strictly `"IN_THEATERS"` (newest releaseDate / freshness first)
@@ -69,12 +81,32 @@ export function rankAndSplitMovies(
       .map((m) => m.districtSlug.split("::")[0])
   );
 
+  // Track active live District titles so any lingering TMDB fallback row never duplicates them
+  const activeDistrictTitles = new Set<string>();
+  for (const m of movies) {
+    if (
+      !m.districtSlug.startsWith("tmdb-") &&
+      !m.districtSlug.startsWith("custom-") &&
+      classifyMovieWindow(m, now).bucket !== "EXPIRED"
+    ) {
+      const norm = normalizeTitleForDedupe(m.title);
+      if (norm) activeDistrictTitles.add(norm);
+    }
+  }
+
   const serialized: MovieOption[] = [];
 
   for (const m of movies) {
     if (
       !m.districtSlug.includes("::") &&
       suffixedBases.has(m.districtSlug)
+    ) {
+      continue;
+    }
+
+    if (
+      m.districtSlug.startsWith("tmdb-") &&
+      activeDistrictTitles.has(normalizeTitleForDedupe(m.title))
     ) {
       continue;
     }
