@@ -114,7 +114,7 @@ function WatchlistAccordion({
               No movies in this category right now.
             </div>
           ) : (
-            <div className="max-h-[520px] divide-y divide-[#27272a] overflow-y-auto">
+            <div className="max-h-[640px] divide-y divide-[#27272a] overflow-y-auto">
               {groups.map(({ key, primary, variants }) => {
                 const shortDate = formatMovieReleaseShortIST(primary.releaseDate);
 
@@ -123,27 +123,27 @@ function WatchlistAccordion({
                   return (
                     <div
                       key={key}
-                      className="flex flex-col justify-between gap-3 px-4 py-3 transition-colors hover:bg-zinc-900/50 sm:flex-row sm:items-center"
+                      className="flex flex-col justify-between gap-3.5 px-4 py-3.5 transition-colors hover:bg-zinc-900/50 sm:flex-row sm:items-center"
                     >
-                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <div className="flex items-center gap-3.5 min-w-0 flex-1">
                         {movie.posterUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={movie.posterUrl}
                             alt={movie.title}
-                            className="h-11 w-8 shrink-0 rounded-md border border-white/10 object-cover bg-zinc-900"
+                            className="h-24 w-16 shrink-0 rounded-lg border border-white/10 object-cover bg-zinc-900 shadow-sm"
                           />
                         ) : (
                           <div
-                            className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-gradient-to-br ${movie.posterGradient}`}
+                            className={`flex h-24 w-16 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-gradient-to-br ${movie.posterGradient}`}
                           >
-                            <Film className="h-3.5 w-3.5 text-zinc-200" />
+                            <Film className="h-6 w-6 text-zinc-200" />
                           </div>
                         )}
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate text-sm font-medium text-zinc-100">
+                            <span className="truncate text-[15px] font-semibold text-zinc-100">
                               {movie.title}
                             </span>
                             <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
@@ -192,28 +192,28 @@ function WatchlistAccordion({
                 return (
                   <div
                     key={key}
-                    className="px-4 py-3 transition-colors hover:bg-zinc-900/30"
+                    className="px-4 py-3.5 transition-colors hover:bg-zinc-900/30"
                   >
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-start gap-3.5">
                       {primary.posterUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={primary.posterUrl}
                           alt={primary.title}
-                          className="h-11 w-8 shrink-0 rounded-md border border-white/10 object-cover bg-zinc-900"
+                          className="h-24 w-16 shrink-0 rounded-lg border border-white/10 object-cover bg-zinc-900 shadow-sm"
                         />
                       ) : (
                         <div
-                          className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-gradient-to-br ${primary.posterGradient}`}
+                          className={`flex h-24 w-16 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-gradient-to-br ${primary.posterGradient}`}
                         >
-                          <Film className="h-3.5 w-3.5 text-zinc-200" />
+                          <Film className="h-6 w-6 text-zinc-200" />
                         </div>
                       )}
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                            <span className="truncate text-sm font-medium text-zinc-100">
+                            <span className="truncate text-[15px] font-semibold text-zinc-100">
                               {primary.title}
                             </span>
                             {bucket === "released" && primary.endsThisWeekend ? (

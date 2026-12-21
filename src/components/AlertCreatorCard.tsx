@@ -326,24 +326,25 @@ function MovieThumbnail({
   movie?: MovieOption | null;
   small?: boolean;
 }) {
-  const sizeClass = small ? "h-8 w-6" : "h-10 w-8";
+  const sizeClass = small ? "h-14 w-10 rounded-md" : "h-20 w-14 rounded-lg shadow-sm";
+  const iconClass = small ? "h-4 w-4" : "h-5 w-5";
   if (movie?.posterUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={movie.posterUrl}
         alt={movie.title}
-        className={`${sizeClass} shrink-0 rounded border border-white/10 object-cover bg-zinc-900`}
+        className={`${sizeClass} shrink-0 border border-white/10 object-cover bg-zinc-900`}
       />
     );
   }
   return (
     <div
-      className={`flex ${sizeClass} shrink-0 items-center justify-center rounded-md border border-white/10 bg-gradient-to-br ${
+      className={`flex ${sizeClass} shrink-0 items-center justify-center border border-white/10 bg-gradient-to-br ${
         movie?.posterGradient || "from-violet-900/60 via-zinc-900 to-zinc-950"
       }`}
     >
-      <Film className="h-3.5 w-3.5 text-zinc-200" />
+      <Film className={`${iconClass} text-zinc-200`} />
     </div>
   );
 }
@@ -979,7 +980,7 @@ export function AlertCreatorCard({
                       />
                     </div>
 
-                    <div className="max-h-60 space-y-1 overflow-y-auto">
+                    <div className="max-h-80 space-y-1.5 overflow-y-auto">
                       {cfg.items.map((movie) => {
                         const active = movie.id === selectedMovieId;
                         const shortDate = formatMovieReleaseShortIST(
