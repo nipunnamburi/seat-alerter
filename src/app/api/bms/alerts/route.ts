@@ -84,6 +84,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const manageToken = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+    if (!manageToken) {
+      return NextResponse.json({ error: "Open the management link in your confirmation email." }, { status: 401 });
+    }
+
     const filterByCity =
       cityParam && cityParam.toLowerCase() !== "all"
         ? parseCityCode(cityParam)
@@ -92,6 +97,7 @@ export async function GET(request: NextRequest) {
     const alerts = await prisma.bmsAlert.findMany({
       where: {
         email: parsed.data.email,
+        manageToken,
         status: { in: ["MONITORING", "TRIGGERED_CLOSED"] },
         ...(filterByCity ? { city: filterByCity } : {}),
       },

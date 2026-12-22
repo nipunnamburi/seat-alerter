@@ -65,6 +65,13 @@ export function EmailLookupDrawer({
         return;
       }
 
+      if (!initialManageToken) {
+        setAlerts([]);
+        setLookupError("Open the management link in your confirmation email.");
+        setIsLoading(false);
+        return;
+      }
+
       setIsLoading(true);
       setLookupError(null);
       setHasSearched(true);
@@ -75,7 +82,7 @@ export function EmailLookupDrawer({
         const cityQuery = cityScope === "all" ? "all" : city;
         const res = await fetch(
           `${endpoint}?email=${encodeURIComponent(trimmed)}&city=${encodeURIComponent(cityQuery)}`,
-          { cache: "no-store" }
+          { cache: "no-store", headers: { Authorization: `Bearer ${initialManageToken}` } }
         );
         const data = (await res.json()) as {
           alerts?: TicketAlert[];
@@ -94,7 +101,7 @@ export function EmailLookupDrawer({
         setIsLoading(false);
       }
     },
-    [city, cityScope, platform, previewAlerts]
+    [city, cityScope, platform, previewAlerts, initialManageToken]
   );
 
   useEffect(() => {
@@ -125,9 +132,7 @@ export function EmailLookupDrawer({
     const ok = await onDeleteAlert(alert.id, {
       email: lookupEmail.trim().toLowerCase(),
       manageToken:
-        initialManageToken && alert.manageToken === initialManageToken
-          ? initialManageToken
-          : alert.manageToken,
+        initialManageToken ?? alert.manageToken,
     });
     if (ok) {
       setAlerts((prev) => prev.filter((a) => a.id !== alert.id));
@@ -161,7 +166,7 @@ export function EmailLookupDrawer({
                 Manage / Close Alerts
               </h2>
               <p className="text-[11px] text-zinc-400">
-                Look up &amp; remove alerts by your Email ID
+                Open the management link in your confirmation email to view or close that alert.
               </p>
             </div>
           </div>
@@ -181,7 +186,7 @@ export function EmailLookupDrawer({
             htmlFor="lookup-email-input"
             className="mb-2 block text-xs font-medium text-zinc-300"
           >
-            Enter your Email ID to view or close your alerts
+            Email address used for this alert
           </label>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
@@ -264,8 +269,7 @@ export function EmailLookupDrawer({
                 Enter an email address above
               </p>
               <p className="mt-1 text-[11px] text-zinc-500">
-                We&apos;ll list every active or closed ticket alert tied to that
-                email.
+                Use the address that received the confirmation email.
               </p>
             </div>
           ) : alerts.length === 0 ? (

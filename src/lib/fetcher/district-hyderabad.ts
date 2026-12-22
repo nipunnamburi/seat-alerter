@@ -1,3 +1,4 @@
+import { BENGALURU_DISTRICT_THEATRES } from "@/data/bengaluru-theatres";
 import crypto from "crypto";
 import * as cheerio from "cheerio";
 import type { MovieBookingStatus } from "@prisma/client";
@@ -1083,12 +1084,13 @@ function normalizeCinemaName(name: string): string {
     .trim();
 }
 
-function matchKukatpallyTheatre(rawCinemaName: string): TheatreOption | null {
+function matchDistrictTheatre(rawCinemaName: string, city?: CityCode): TheatreOption | null {
+  const theatres = city === "bengaluru" ? BENGALURU_DISTRICT_THEATRES : DISTRICT_THEATRES;
   const lower = rawCinemaName.toLowerCase();
   const normalized = normalizeCinemaName(rawCinemaName);
 
   // 1. Exact or normalized substring match against venue name
-  const exactNameMatch = DISTRICT_THEATRES.find((t) => {
+  const exactNameMatch = theatres.find((t) => {
     const tNorm = normalizeCinemaName(t.name);
     return (
       lower === t.name.toLowerCase() ||
@@ -1100,7 +1102,7 @@ function matchKukatpallyTheatre(rawCinemaName: string): TheatreOption | null {
   // 2. Longest specific keyword match first (prevents generic area tags from shadowing exact venue names)
   let bestKeywordMatch: TheatreOption | null = null;
   let bestKeywordLen = 0;
-  for (const t of DISTRICT_THEATRES) {
+  for (const t of theatres) {
     for (const kw of t.keywords) {
       if (lower.includes(kw) && kw.length > bestKeywordLen) {
         bestKeywordLen = kw.length;
@@ -1117,7 +1119,7 @@ function matchKukatpallyTheatre(rawCinemaName: string): TheatreOption | null {
   let bestMatch: TheatreOption | null = null;
   let bestScore = 0;
 
-  for (const t of DISTRICT_THEATRES) {
+  for (const t of theatres) {
     const targetNorm = normalizeCinemaName(`${t.name} ${t.area}`);
     const hits = rawTokens.filter((tok) => targetNorm.includes(tok)).length;
     const score = hits / rawTokens.length;
@@ -1187,7 +1189,7 @@ function extractShowtimesFromJsonTree(
   node: unknown,
   districtUrl: string,
   venuesMap: Map<string, DistrictShowtimeVenue>,
-  filters?: { targetDate?: string; targetLanguage?: string | null }
+  filters?: { city?: CityCode; targetDate?: string; targetLanguage?: string | null }
 ): void {
   if (!node || typeof node !== "object") return;
   if (Array.isArray(node)) {
@@ -1225,7 +1227,7 @@ function extractShowtimesFromJsonTree(
         : null;
 
   if (rawCinemaName && showsArray && showsArray.length > 0) {
-    const matched = matchKukatpallyTheatre(rawCinemaName);
+    const matched = matchDistrictTheatre(rawCinemaName, filters?.city);
     const theatreId = matched?.id || slugifyText(rawCinemaName);
     const theatreName = matched?.name || rawCinemaName.trim();
 
@@ -1315,7 +1317,9 @@ function extractShowtimesFromJsonTree(
 async function fetchDistrictShowtimesViaApify(
   movieSlug: string,
   targetDate: string,
-  districtUrl: string
+  districtUrl: string,
+  city: CityCode,
+  targetLanguage: string | null
 ): Promise<DistrictShowtimeVenue[]> {
   const token = process.env.APIFY_TOKEN?.trim();
   if (!token) return [];
@@ -1329,7 +1333,7 @@ async function fetchDistrictShowtimesViaApify(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        city: DISTRICT_CITY,
+        city,
         movie: movieSlug,
         movieUrl: districtUrl,
         date: targetDate,
@@ -1341,7 +1345,7 @@ async function fetchDistrictShowtimesViaApify(
     if (!res.ok) return [];
     const items = (await res.json()) as unknown;
     const venuesMap = new Map<string, DistrictShowtimeVenue>();
-    extractShowtimesFromJsonTree(items, districtUrl, venuesMap);
+    extractShowtimesFromJsonTree(items, districtUrl, venuesMap, { city, targetDate, targetLanguage });
     return Array.from(venuesMap.values());
   } catch {
     return [];
@@ -1351,22 +1355,24 @@ async function fetchDistrictShowtimesViaApify(
 function buildSimulatedDistrictVenues(
   movieSlug: string,
   targetDate: string,
+  city: CityCode,
   preferredTheatreIds?: string[]
 ): DistrictShowtimeVenue[] {
-  const districtUrl = buildDistrictMovieUrl(movieSlug, targetDate);
+  const districtUrl = buildDistrictMovieUrl(movieSlug, targetDate, undefined, city);
 
+  const theatres = city === "bengaluru" ? BENGALURU_DISTRICT_THEATRES : DISTRICT_THEATRES;
   const targetList =
     preferredTheatreIds &&
     preferredTheatreIds.length > 0 &&
     !preferredTheatreIds.includes(ANY_THEATRE_ID) &&
     !preferredTheatreIds.includes("ANY")
-      ? DISTRICT_THEATRES.filter((t) =>
+      ? theatres.filter((t) =>
           preferredTheatreIds.includes(t.id)
         )
-      : DISTRICT_THEATRES.slice(0, 6);
+      : theatres.slice(0, 6);
 
   const selectedVenues =
-    targetList.length > 0 ? targetList : DISTRICT_THEATRES.slice(0, 5);
+    targetList.length > 0 ? targetList : theatres.slice(0, 5);
 
   return selectedVenues.map((venue) => {
     const primaryFormat = venue.formatTags[0] || "DOLBY ATMOS";
@@ -1459,6 +1465,7 @@ export async function fetchDistrictShowtimes(
     venues = buildSimulatedDistrictVenues(
       movieSlug,
       targetDate,
+      getCityConfig(options?.city).code,
       options?.preferredTheatreIds
     );
     source = "SIMULATED";
@@ -1522,9 +1529,10 @@ export async function fetchDistrictShowtimes(
               const langUrl = buildDistrictMovieUrl(
                 baseSlug,
                 targetDate,
-                matchedBucket.key
+                matchedBucket.key,
+                citySlug
               );
-              const langRes = await fetchDistrictPage(langUrl);
+              const langRes = await fetchDistrictPage(langUrl, citySlug);
               if (langRes.ok) {
                 const langHtml = await langRes.text();
                 if (langHtml && langHtml.length >= 100) {
@@ -1544,7 +1552,8 @@ export async function fetchDistrictShowtimes(
               activeUrl = buildDistrictMovieUrl(
                 baseSlug,
                 targetDate,
-                matchedBucket.key
+                matchedBucket.key,
+                citySlug
               );
             }
           }
@@ -1552,6 +1561,7 @@ export async function fetchDistrictShowtimes(
 
         if (parsedNextData) {
           extractShowtimesFromJsonTree(parsedNextData, activeUrl, venuesMap, {
+            city: options?.city,
             targetDate,
             targetLanguage,
           });
@@ -1565,7 +1575,7 @@ export async function fetchDistrictShowtimes(
               $(el).find("h3, h4, .cinema-name").first().text().trim();
             if (!rawCinemaName) return;
 
-            const matched = matchKukatpallyTheatre(rawCinemaName);
+            const matched = matchDistrictTheatre(rawCinemaName, options?.city);
             const theatreId = matched?.id || slugifyText(rawCinemaName);
             const theatreName = matched?.name || rawCinemaName;
 
@@ -1615,7 +1625,9 @@ export async function fetchDistrictShowtimes(
       const apifyVenues = await fetchDistrictShowtimesViaApify(
         baseSlug,
         targetDate,
-        districtUrl
+        districtUrl,
+        getCityConfig(options?.city).code,
+        targetLanguage
       );
       if (apifyVenues.length > 0) {
         venues = apifyVenues;

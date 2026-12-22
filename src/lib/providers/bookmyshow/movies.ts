@@ -518,6 +518,16 @@ export async function syncBmsMovies(options?: {
 
   const sweepSummary = await runBmsMovieExpirySweep(now);
 
+  await prisma.$executeRaw`
+    WITH counts AS (
+      SELECT m.id, count(a.id)::int AS active
+      FROM bms_cached_movies m
+      LEFT JOIN bms_alerts a ON a.movie_id = m.bms_slug AND a.status = 'MONITORING'
+      GROUP BY m.id
+    )
+    UPDATE bms_cached_movies m SET active_alert_count = counts.active
+    FROM counts WHERE m.id = counts.id AND m.active_alert_count <> counts.active
+  `;
   const allMovies = await prisma.bmsCachedMovie.findMany();
   const ranked = rankAndSerializeBmsMovies(allMovies, now);
 

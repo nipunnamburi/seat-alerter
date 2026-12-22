@@ -48,7 +48,7 @@ High-demand Telugu and Pan-India theatrical drops in Hyderabad (Prasads PCX, AMB
   3. **Upcoming Releases** (`COMING_SOON`) — nearest release date + live alert demand (`activeAlertCount`)
   4. **Auto-Purge:** Releases older than 35 days without active bookings are automatically pruned from `CachedMovie`.
 - **Zero-Login Tokenized Management:**
-  No passwords or OAuth friction. Users can look up and cancel alerts by email in the slide-over **Email Lookup Drawer** or via the signed `manageToken` URL embedded in Email #1.
+  No passwords or OAuth friction. The management link in each confirmation email opens its alert in the drawer and authorizes cancellation.
 
 ---
 
@@ -90,9 +90,9 @@ flowchart LR
 |---|---|---|---|
 | `GET` | `/api/movies` | Returns ranked Hyderabad releases from Redis / Postgres (auto-syncs if empty) | Public |
 | `POST` | `/api/movies/sync` | Flushes `hyd_movies_ranked` cache and triggers live District + TMDB sync | Public / Admin |
-| `GET` | `/api/alerts?email=...` | Looks up `MONITORING` and `TRIGGERED_CLOSED` alerts for an email address | Email param |
+| `GET` | `/api/alerts?email=...` | Looks up the alert associated with the management link | Email param and bearer management token |
 | `POST` | `/api/alerts` | Validates input, prevents duplicates, persists alert, and sends Email #1 | Public |
-| `DELETE` | `/api/alerts/[id]` | Closes an alert (`CANCELLED`) after verifying matching `email` or `manageToken` | `email` or `manageToken` |
+| `DELETE` | `/api/alerts/[id]` | Closes an alert (`CANCELLED`) after verifying its management token | `manageToken` |
 | `POST` | `/api/alerts/[id]/simulate` | Dev-only endpoint (`403` in production) to test Email #2 & auto-close flow | Dev only |
 | `POST` | `/api/cron/check-alerts` | Syncs catalog (15m throttle), polls District showtimes, batches Email #2, closes matched alerts | `CRON_SECRET` or QStash signature |
 

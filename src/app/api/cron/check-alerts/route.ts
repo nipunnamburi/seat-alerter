@@ -17,8 +17,6 @@ import {
 } from "@/lib/movie-expiry-sweep";
 import { prisma } from "@/lib/prisma";
 import {
-  acquireAlertSentLock,
-  canSendDailyEmails,
   getAlertSentLockKey,
   getDailyCounterKey,
   getDailyEmailLimit,
@@ -268,24 +266,40 @@ async function handleCronCheck(request: NextRequest) {
 
       if (emailBatch.length === 0) continue;
 
-      const withinDailyQuota = await canSendDailyEmails(emailBatch.length);
-      if (!withinDailyQuota) {
-        skippedRateLimit += emailBatch.length;
-        continue;
-      }
+      const used = redis ? (await redis.get<number>(getDailyCounterKey())) ?? 0 : 0;
+      const capacity = redis ? Math.max(0, getDailyEmailLimit() - used) : emailBatch.length;
+      const candidates = emailBatch.slice(0, capacity);
+      skippedRateLimit += emailBatch.length - candidates.length;
+      if (!candidates.length) continue;
 
-      const batchSend = await sendBatchEmails(
-        emailBatch.map((item) => item.payload)
-      );
-      emailsSent += batchSend.sentIndices.length;
-
-      const sentItems = batchSend.sentIndices.map((idx) => emailBatch[idx]);
-      if (sentItems.length === 0) continue;
-
-      // Acquire 72-hour idempotency lock only after email dispatch succeeds
-      await Promise.all(
-        sentItems.map((item) => acquireAlertSentLock(item.alertId))
-      );
+      // A database lease also protects deployments without Redis. Its duration
+      // exceeds the worker lifetime so a stopped worker can be retried later.
+      const now = new Date();
+      const dispatchClaimUntil = new Date(now.getTime() + 120_000);
+      const claimed = await prisma.alert.updateManyAndReturn({
+        where: {
+          id: { in: candidates.map((item) => item.alertId) },
+          status: "MONITORING",
+          OR: [{ dispatchClaimUntil: null }, { dispatchClaimUntil: { lt: now } }],
+        },
+        data: { dispatchClaimUntil },
+        select: { id: true },
+      });
+      const claimedIds = new Set(claimed.map((row) => row.id));
+      const pending = candidates.filter((item) => claimedIds.has(item.alertId));
+      if (!pending.length) continue;
+      const batchSend = await sendBatchEmails(pending.map((item) => item.payload));
+      const sent = new Set(batchSend.sentIndices);
+      const sentItems = pending.filter((_, index) => sent.has(index));
+      emailsSent += sentItems.length;
+      await prisma.alert.updateMany({
+        where: {
+          id: { in: pending.filter((_, index) => !sent.has(index)).map((item) => item.alertId) },
+          dispatchClaimUntil,
+        },
+        data: { dispatchClaimUntil: null },
+      });
+      if (!sentItems.length) continue;
 
       // Close triggered alerts in PostgreSQL
       for (const item of sentItems) {
@@ -305,10 +319,13 @@ async function handleCronCheck(request: NextRequest) {
       await prisma.alert.updateMany({
         where: {
           id: { in: sentItems.map((b) => b.alertId) },
+          status: "MONITORING",
+          dispatchClaimUntil,
         },
         data: {
           status: "TRIGGERED_CLOSED",
           triggeredAt: new Date(),
+          dispatchClaimUntil: null,
         },
       });
     }

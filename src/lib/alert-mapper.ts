@@ -62,7 +62,6 @@ export function mapPrismaAlertToDTO(
     status: mapPrismaStatus(alert.status),
     movieStatus: movieMeta?.movieStatus ?? "ACTIVE",
     archiveReason: movieMeta?.archiveReason ?? null,
-    manageToken: alert.manageToken,
     createdAt: alert.createdAt.toISOString(),
     triggeredAt: alert.triggeredAt ? alert.triggeredAt.toISOString() : null,
     simulatedShowtimes,

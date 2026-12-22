@@ -37,7 +37,6 @@ export function mapBmsAlertToDTO(
     status: mapBmsPrismaStatus(alert.status),
     movieStatus: movieMeta?.movieStatus ?? "ACTIVE",
     archiveReason: movieMeta?.archiveReason ?? null,
-    manageToken: alert.manageToken,
     districtUrl: "https://in.bookmyshow.com/explore/movies-hyderabad",
     createdAt: alert.createdAt.toISOString(),
     triggeredAt: alert.triggeredAt ? alert.triggeredAt.toISOString() : null,

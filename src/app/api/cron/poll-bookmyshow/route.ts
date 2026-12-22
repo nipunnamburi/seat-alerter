@@ -38,7 +38,6 @@ const BMS_POLL_ADVISORY_LOCK_ID = 90421001;
 const BMS_REDIS_LOCK_KEY = "bms_poll_lock";
 const POLL_BATCH_CONCURRENCY = 3;
 const RUN_TIME_BUDGET_MS = 45_000;
-const ANY_THEATRE_SAMPLE_CAP = 12;
 const BMS_GENERIC_CINEMAS_URL = "https://in.bookmyshow.com/hyderabad/cinemas";
 
 const globalForBmsLock = globalThis as unknown as {
@@ -129,16 +128,6 @@ async function isAuthorizedCronRequest(
   return false;
 }
 
-function buildDedupeKey(
-  email: string,
-  bmsVenueCode: string,
-  movieKey: string,
-  showDate: string
-): string {
-  const raw = `${email.toLowerCase()}|${bmsVenueCode}|${movieKey}|${showDate}`;
-  return crypto.createHash("sha256").update(raw).digest("hex");
-}
-
 function cleanMovieTitleForMatch(title: string): string {
   return title
     .replace(/\s*\([^()]+\)\s*$/, "")
@@ -151,14 +140,7 @@ function slotMatchesAlertMovie(
   alertMovieTitle: string
 ): boolean {
   const query = cleanMovieTitleForMatch(alertMovieTitle);
-  if (!query) return true;
-  const slotTitle = slot.movieTitle.toLowerCase();
-  const querySlug = query.replace(/[^a-z0-9]+/g, "-");
-  return (
-    slotTitle.includes(query) ||
-    query.includes(slotTitle) ||
-    slot.movieKey.includes(querySlug)
-  );
+  return Boolean(query) && cleanMovieTitleForMatch(slot.movieTitle) === query;
 }
 
 async function handlePoll(request: NextRequest) {
@@ -345,7 +327,7 @@ async function handlePoll(request: NextRequest) {
       const cityLookup = theatreByCityAndKey.get(city) ?? new Map();
 
       const targetVenues = alert.theatreIds.includes(ANY_THEATRE_ID)
-        ? cityTheatres.slice(0, ANY_THEATRE_SAMPLE_CAP)
+        ? cityTheatres
         : alert.theatreIds
             .map(
               (code) =>
@@ -354,12 +336,7 @@ async function handlePoll(request: NextRequest) {
             )
             .filter((t): t is BmsTheatreRecord => Boolean(t));
 
-      const effectiveVenues =
-        targetVenues.length > 0
-          ? targetVenues
-          : cityTheatres.slice(0, ANY_THEATRE_SAMPLE_CAP);
-
-      for (const theatre of effectiveVenues) {
+      for (const theatre of targetVenues) {
         const key = `${city}::${theatre.bmsVenueCode}::${alert.targetDate}`;
         let job = fetchJobs.get(key);
         if (!job) {
@@ -415,7 +392,15 @@ async function handlePoll(request: NextRequest) {
       }
     }
 
-    const jobsList = Array.from(fetchJobs.values());
+    const jobs = Array.from(fetchJobs.values()).sort((a, b) =>
+      a.city.localeCompare(b.city) ||
+      a.theatre.bmsVenueCode.localeCompare(b.theatre.bmsVenueCode) ||
+      a.targetDate.localeCompare(b.targetDate)
+    );
+    // Resume after the number of jobs already attempted across completed runs.
+    const history = await prisma.bmsPollRun.aggregate({ _sum: { theatresChecked: true } });
+    const offset = (history._sum.theatresChecked ?? 0) % Math.max(1, jobs.length);
+    const jobsList = jobs.slice(offset).concat(jobs.slice(0, offset));
     const closedAlertIds = new Set<string>();
     const bmsVenuesByMovieTitle = new Map<string, Set<string>>();
     let blockedHttpStatus: number | null = null;
@@ -428,6 +413,11 @@ async function handlePoll(request: NextRequest) {
       }
 
       const batch = jobsList.slice(i, i + POLL_BATCH_CONCURRENCY);
+      // Record the batch before network I/O so a platform timeout still advances the cursor.
+      theatresChecked += batch.length;
+      if (pollRunId) {
+        await prisma.bmsPollRun.update({ where: { id: pollRunId }, data: { theatresChecked } });
+      }
       const results = await Promise.all(
         batch.map(async (job) => ({
           job,
@@ -440,8 +430,6 @@ async function handlePoll(request: NextRequest) {
       );
 
       for (const { job, fetchResult } of results) {
-        theatresChecked += 1;
-
         if (fetchResult.status === "blocked") {
           blockedHttpStatus = fetchResult.httpStatus;
           blockedReason = fetchResult.reason;
@@ -489,12 +477,7 @@ async function handlePoll(request: NextRequest) {
             continue;
           }
 
-          const dedupeKey = buildDedupeKey(
-            alert.email,
-            job.theatre.bmsVenueCode,
-            matchedSlot.movieKey,
-            matchedSlot.showDate
-          );
+          const dedupeKey = `alert:${alert.id}`;
 
           const insertedRows = await prisma.$queryRaw<{ id: string }[]>`
             INSERT INTO bms_alert_dispatches (
@@ -550,24 +533,32 @@ async function handlePoll(request: NextRequest) {
             alertsSent += 1;
             closedAlertIds.add(alert.id);
 
-            await prisma.bmsAlert.deleteMany({
-              where: {
-                id: { not: alert.id },
-                city: alert.city,
-                email: alert.email,
-                movieId: alert.movieId,
-                theatreKey: alert.theatreKey,
-                targetDate: alert.targetDate,
-                status: "TRIGGERED_CLOSED",
-              },
-            });
+            await prisma.$transaction(async (tx) => {
+              await tx.bmsAlert.deleteMany({
+                where: {
+                  id: { not: alert.id },
+                  city: alert.city,
+                  email: alert.email,
+                  movieId: alert.movieId,
+                  theatreKey: alert.theatreKey,
+                  targetDate: alert.targetDate,
+                  status: "TRIGGERED_CLOSED",
+                },
+              });
 
-            await prisma.bmsAlert.update({
-              where: { id: alert.id },
-              data: {
-                status: "TRIGGERED_CLOSED",
-                triggeredAt: new Date(),
-              },
+              const closed = await tx.bmsAlert.updateMany({
+                where: { id: alert.id, status: "MONITORING" },
+                data: {
+                  status: "TRIGGERED_CLOSED",
+                  triggeredAt: new Date(),
+                },
+              });
+              if (closed.count) {
+                await tx.bmsCachedMovie.updateMany({
+                  where: { bmsSlug: alert.movieId, activeAlertCount: { gt: 0 } },
+                  data: { activeAlertCount: { decrement: 1 } },
+                });
+              }
             });
           } else {
             await prisma.$executeRaw`

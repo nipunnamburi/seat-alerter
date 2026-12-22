@@ -34,6 +34,7 @@ model Alert {
   manageToken  String      @unique @default(cuid())
   createdAt    DateTime    @default(now())
   triggeredAt  DateTime?
+  dispatchClaimUntil DateTime?
 
   @@unique([city, email, movieId, theatreKey, targetDate, status])
   @@index([city])

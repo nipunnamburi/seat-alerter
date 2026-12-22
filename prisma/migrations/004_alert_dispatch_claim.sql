@@ -1,0 +1,1 @@
+ALTER TABLE "Alert" ADD COLUMN IF NOT EXISTS "dispatchClaimUntil" TIMESTAMP(3);
