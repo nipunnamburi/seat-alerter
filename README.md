@@ -342,3 +342,33 @@ while `/admin` remains available for recovery. No database migration is required
 
 Admin sessions expire after eight hours. Login is limited to 30 attempts per
 15-minute window across the deployment. Signing out revokes the session.
+
+
+## Render health endpoint
+
+`GET /health` returns HTTP 200 with `{"status":"ok"}` and
+`Cache-Control: no-store`. It is unauthenticated and dynamically served. Middleware
+allows this exact path before reading site settings, so maintenance mode, disabled
+features, or unavailable Redis do not block it. This is a process liveness check;
+it does not check database connectivity, provider availability, or worker progress.
+
+The Render image (`backend/Dockerfile.seat-watch`) runs `npm run start:monitor`,
+which starts the full Next.js app from `frontend/`, bound to `0.0.0.0` on Render's
+`PORT` (locally defaulting to 4000). Therefore the route is directly available at
+`https://YOUR-SERVICE.onrender.com/health`; no extra server or port is required.
+Only `/api/seat-watch` routes are forwarded by the Vercel rewrite configuration.
+Calling `/health` on Vercel checks Vercel, not the Render process.
+
+After deploying the change, verify the direct service URL:
+
+```bash
+curl -i https://YOUR-SERVICE.onrender.com/health
+```
+
+Expect HTTP 200 and the JSON above. Then, if desired, create an external
+cron-job.org job with that direct Render URL, method `GET`, no authentication,
+and a 10-minute interval (`*/10 * * * *`). Test it and confirm HTTP 200 in its
+execution history. No external scheduler is created by this repository change.
+External requests can reduce idle spin-down on Render's free tier, but do not
+remove monthly usage limits or guarantee continuous worker operation. See
+[Render free-service limits](https://render.com/docs/free).

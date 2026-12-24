@@ -12,6 +12,8 @@ function unavailable(request: NextRequest, message: string, status: number) {
 }
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // Liveness must not depend on Redis, feature flags, or maintenance mode.
+  if (path === "/health") return NextResponse.next();
   // Recovery access stays available during maintenance.
   if (path === "/admin" || path.startsWith("/admin/") || path === "/api/admin" ||
       path === "/api/site-settings") return NextResponse.next();
