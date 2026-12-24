@@ -1,0 +1,2651 @@
+{
+  "aaa cinemas: ameerpet": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser",
+      "premiumFormat": "Large format"
+    },
+    {
+      "auditorium": "Screen 2 (Luxon LED)",
+      "aspectRatio": "1.89:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Luxon LED",
+      "premiumFormat": "Luxon LED"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "1.89:1 (FLAT)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 4K Laser"
+    }
+  ],
+  "amb cinemas": [
+    {
+      "auditorium": "Screen 1 (HDR By Barco)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco HDR",
+      "premiumFormat": "HDR By Barco"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "1.90:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K RGB Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "1.90:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K RGB Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K RGB Laser"
+    },
+    {
+      "auditorium": "Screen 5 (VIP)",
+      "aspectRatio": "1.90:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K RGB Laser"
+    },
+    {
+      "auditorium": "Screen 6",
+      "aspectRatio": "1.90:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K RGB Laser"
+    },
+    {
+      "auditorium": "Screen 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K RGB Laser"
+    },
+    {
+      "auditorium": "Screen 8 (MB LUXE)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 5.1",
+      "projection": "Barco 4K Laser"
+    }
+  ],
+  "amb cinemas hakimpet": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby",
+      "projection": "Digital 2D"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby",
+      "projection": "Digital 2D"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby",
+      "projection": "Digital 2D"
+    }
+  ],
+  "amb victory cinemas": [
+    {
+      "auditorium": "Screen 1 (IMAX Laser)",
+      "aspectRatio": "1.90:1 (IMAX)",
+      "audio": "IMAX 12 Channel",
+      "projection": "IMAX Laser",
+      "premiumFormat": "IMAX Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 4 (4DX)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser",
+      "premiumFormat": "4DX"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    }
+  ],
+  "art cinemas": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 6 (EPIQ)",
+      "aspectRatio": "1.89:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser",
+      "premiumFormat": "EPIQ"
+    }
+  ],
+  "alankar theatre: langer house": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS Digital Surround"
+    }
+  ],
+  "allu cinemas": [
+    {
+      "auditorium": "Dolby Cinema (Screen 1)",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Dolby Vision 4K Laser",
+      "premiumFormat": "Dolby Cinema"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    }
+  ],
+  "anjali movie max": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS Digital Surround",
+      "projection": "WUXGA laser"
+    }
+  ],
+  "aparna cinemas: nallagandla": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 3 (VIP)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 6",
+      "aspectRatio": "2.39:1",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    }
+  ],
+  "aparna cinemas: shamshabad": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 7 (VIP)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 4K Laser"
+    }
+  ],
+  "aradhana 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 5.1",
+      "projection": "Full HD"
+    }
+  ],
+  "arjun 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.20:1 (70MM)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 2K Xenon"
+    }
+  ],
+  "asian cinemart: rc puram": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 4K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 4K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 4K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 4K Xenon"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 4K Xenon"
+    }
+  ],
+  "asian cineplanet, kompally": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    }
+  ],
+  "asian jyothi": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Digital",
+      "projection": "2K Digital"
+    }
+  ],
+  "asian lakshmikala cinepride": [
+    {
+      "auditorium": "Chandrakala",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Lakshmikala",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Lalitha",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Shashikala",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "asian m cube mall: attapur": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    }
+  ],
+  "asian megastar cineplexx": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    }
+  ],
+  "asian mukta a2 cinemas, konark 70mm": [
+    {
+      "auditorium": "Konark 70MM",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    }
+  ],
+  "asian mukta a2 mjr square": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    }
+  ],
+  "asian mukta a2 sensation cinema": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Xenon"
+    }
+  ],
+  "asian mukund cinema": [
+    {
+      "auditorium": "Main Hall",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "asian radhika multiplex, ecil": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    }
+  ],
+  "asian rajya lakshmi, uppal": [
+    {
+      "auditorium": "Rajya Lakshmi",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "asian sha & shahensha": [
+    {
+      "auditorium": "Sha (Screen 1)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Shahensha (Screen 2)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "asian super cinema, balapur": [
+    {
+      "auditorium": "Asian Super Cinema",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    }
+  ],
+  "asian tarakarama cineplex": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 4K"
+    }
+  ],
+  "br hitech 70mm": [
+    {
+      "auditorium": "BR Hitech",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "bvk movie max": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K"
+    }
+  ],
+  "bhramaramba 70mm": [
+    {
+      "auditorium": "Bhramaramba 70MM",
+      "aspectRatio": "2.20:1 (70MM)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    }
+  ],
+  "bhujanga 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.20:1 (70MM)",
+      "audio": "Dolby Digital",
+      "projection": "2K Xenon"
+    }
+  ],
+  "cine town indra nagendra": [
+    {
+      "auditorium": "Indra",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Nagendra",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    }
+  ],
+  "cinepolis ccpl mall, malkajgiri": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    }
+  ],
+  "cinepolis dsl virtue mall": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "cinepolis lulu mall": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    }
+  ],
+  "cinepolis mantra mall": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 6",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "cinepolis sudha cinemas": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby 7.1",
+      "projection": "2K"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby 7.1",
+      "projection": "2K"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby 7.1",
+      "projection": "2K"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "Unknown",
+      "audio": "Dolby 7.1",
+      "projection": "2K"
+    }
+  ],
+  "cinepolis tnr north city": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1"
+    },
+    {
+      "auditorium": "Audi 10",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1"
+    },
+    {
+      "auditorium": "Audi 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K"
+    },
+    {
+      "auditorium": "Audi 7 (Macro XE)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser",
+      "premiumFormat": "Macro XE"
+    },
+    {
+      "auditorium": "Audi 8",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1"
+    },
+    {
+      "auditorium": "Audi 9",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1"
+    }
+  ],
+  "cineverse multiplex: uppal": [
+    {
+      "auditorium": "Screen 1 (Retro)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 2 (Vintage)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3 (Classic)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 4 (Bellezia)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 5 (Magnus)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K RGB Laser"
+    }
+  ],
+  "connplex cinemas: mpm mall": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "devgn cinex: coliseum mall": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Digital 2D"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Digital 2D"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2D"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2D"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2D"
+    },
+    {
+      "auditorium": "Screen 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2D"
+    },
+    {
+      "auditorium": "Screen 7 (4DX)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2D",
+      "premiumFormat": "4DX"
+    }
+  ],
+  "devi 70mm": [
+    {
+      "auditorium": "Devi 70MM",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    }
+  ],
+  "gpr multiplex nizampet": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    }
+  ],
+  "ganesh 70mm": [
+    {
+      "auditorium": "Ganesh 70MM",
+      "aspectRatio": "2.165:1 (70MM)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 2K"
+    }
+  ],
+  "gokul 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS Digital Surround",
+      "projection": "4K Xenon"
+    }
+  ],
+  "inox ashoka one mall": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    }
+  ],
+  "inox gsm mall": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 8",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "inox gvk one": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    }
+  ],
+  "inox maheshwari parmeshwari mall": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "inox odeon mall": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 8",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS:X",
+      "projection": "2K Laser"
+    }
+  ],
+  "inox prism mall": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    }
+  ],
+  "inox smr vinay metro mall": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    }
+  ],
+  "inox sattva necklace mall": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    }
+  ],
+  "indra venkataramana padmavati cinema": [
+    {
+      "auditorium": "Padmavati",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Venkataramana",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "jp cinemas: chanda nagar": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K RGB Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K RGB Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    }
+  ],
+  "kumar 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Digital",
+      "projection": "2K Laser"
+    }
+  ],
+  "lakshmi kala mandir": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS 5.1",
+      "projection": "Digital 2D"
+    }
+  ],
+  "laxmi 70mm": [
+    {
+      "auditorium": "Laxmi 70MM",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    }
+  ],
+  "mahalaxmi complex kothapet": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS",
+      "projection": "2K Xenon"
+    }
+  ],
+  "mallikarjuna 70mm": [
+    {
+      "auditorium": "Mallikarjuna 70mm",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS",
+      "projection": "2K Xenon"
+    }
+  ],
+  "metro theatre": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Digital",
+      "projection": "2K Xenon"
+    }
+  ],
+  "miraj cinemas anand mall movies": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Digital"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Digital"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "miraj cinemas cine town": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "miraj cinemas geeta": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Digital"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Digital",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Digital",
+      "projection": "2K Digital"
+    }
+  ],
+  "miraj cinemas raghavendra": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 5.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 5.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "miraj cinemas: a2a central mall": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    }
+  ],
+  "miraj shalini shivani": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "moviemax amr, ecil": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    }
+  ],
+  "movietime cinemas: sky mall": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "mythri jagadamba theatre": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Xenon"
+    }
+  ],
+  "mythri megha theatre": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Barco"
+    }
+  ],
+  "mythri ranga cinemas": [
+    {
+      "auditorium": "Mythri Ranga (Dolby Cinema)",
+      "aspectRatio": "2.1:1 (Hybrid)",
+      "audio": "Dolby Atmos",
+      "projection": "Dual Dolby Vision",
+      "premiumFormat": "Dolby Cinema"
+    }
+  ],
+  "mythri sai raja theatre": [
+    {
+      "auditorium": "Mythri Sai Raja Theatre",
+      "aspectRatio": "2.20:1 (70MM)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    }
+  ],
+  "mythri sampurna 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 5.1",
+      "projection": "Barco Laser"
+    }
+  ],
+  "mythri shiva ganga": [
+    {
+      "auditorium": "Screen 1 (Ganga)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K RGB Laser"
+    },
+    {
+      "auditorium": "Screen 2 (Shiva)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    }
+  ],
+  "mythri vimal 70mm": [
+    {
+      "auditorium": "Vimal 70mm",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    }
+  ],
+  "nartaki theatre, alwal": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "pvr atrium mall": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    }
+  ],
+  "pvr central mall, panjagutta": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    }
+  ],
+  "pvr hsr arc": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS:X",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    }
+  ],
+  "pvr icon hitech": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    }
+  ],
+  "pvr inox smart cinemas": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    }
+  ],
+  "pvr irrum manzil": [
+    {
+      "auditorium": "Audi 1 (4DX)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon",
+      "premiumFormat": "4DX"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 6",
+      "aspectRatio": "2.38:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "pvr lakeshore mall": [
+    {
+      "auditorium": "Audi 1 (GALAXIA)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS:X",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 2 (TURBO)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS:X",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 3 (MYTHOS)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 4 (MELODY)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 5 (Play House)",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 6 (P[XL])",
+      "aspectRatio": "1.89:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser",
+      "premiumFormat": "PXL"
+    },
+    {
+      "auditorium": "Audi 7 (AMUSE)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 8 (GLITZ)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 9 (HERITAGE)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Xenon"
+    }
+  ],
+  "pvr musarambagh": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Audi 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "pvr next galleria mall": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 3 (Play House)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 8",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Xenon"
+    }
+  ],
+  "pvr nexus mall": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 5 (4DX)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon",
+      "premiumFormat": "4DX"
+    },
+    {
+      "auditorium": "Audi 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 8",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Audi 9",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "pvr preston prime": [
+    {
+      "auditorium": "Audi 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Audi 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    }
+  ],
+  "pvr rk cineplex": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Digital"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "pvr superplex inorbit": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 10 (LUXE)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Digital",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 11 (P[XL])",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser",
+      "premiumFormat": "PXL"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 6",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 7",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 5.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 8 (4DX)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon",
+      "premiumFormat": "4DX"
+    },
+    {
+      "auditorium": "Screen 9 (LUXE)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Digital",
+      "projection": "2K Xenon"
+    }
+  ],
+  "platinum movietime: gachibowli": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Digital 4K"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Digital 4K Xenon"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Digital"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    }
+  ],
+  "prasads multiplex": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "1.89:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser",
+      "premiumFormat": "Large format"
+    },
+    {
+      "auditorium": "Screen 4 (HDR by Barco)",
+      "aspectRatio": "1.89:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser",
+      "premiumFormat": "HDR by Barco"
+    },
+    {
+      "auditorium": "Screen 5",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    },
+    {
+      "auditorium": "Screen 6 (PCX)",
+      "aspectRatio": "1.54:1 (FLAT)",
+      "audio": "Dolby Atmos",
+      "projection": "Dual 4K Laser",
+      "premiumFormat": "PCX"
+    }
+  ],
+  "prashant cinema: secunderabad": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "rajadhani 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.20:1 (70MM)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "rajdhani 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "rajdhani deluxe": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 2K"
+    }
+  ],
+  "rama krishna 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "ramakrishna glitterati abids": [
+    {
+      "auditorium": "Ramakrishna 35MM",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "roongta cinemas: nampally": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 2K"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 2K"
+    }
+  ],
+  "svc cinemas yadagiri 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    }
+  ],
+  "svc eeshwar attapur": [
+    {
+      "auditorium": "Eeshwar",
+      "aspectRatio": "2.20:1 (70MM)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    }
+  ],
+  "svc shiva shakti theatre": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "1.85:1 (FLAT)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    }
+  ],
+  "svc sri lakshmi theatre": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS",
+      "projection": "4K Xenon"
+    }
+  ],
+  "sai ranga 70mm": [
+    {
+      "auditorium": "Sai Ranga 70MM",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K RGB Laser"
+    }
+  ],
+  "sandhya 35mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Laser"
+    }
+  ],
+  "sandhya 70mm": [
+    {
+      "auditorium": "Sandhya 70MM",
+      "aspectRatio": "2.76:1 (Ultra Wide)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    }
+  ],
+  "sangeetha theatre, rc puram": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Digital"
+    }
+  ],
+  "santosh theatre": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Basic",
+      "projection": "1K Xenon"
+    }
+  ],
+  "saptagiri 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Digital",
+      "projection": "2K Xenon"
+    }
+  ],
+  "sree ramana 70mm": [
+    {
+      "auditorium": "Sree Ramana 70MM",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    }
+  ],
+  "sree ramana gold": [
+    {
+      "auditorium": "Sree Ramana Gold",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    }
+  ],
+  "sree ramulu 70mm": [
+    {
+      "auditorium": "Sree Ramulu 70MM",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K RGB laser"
+    }
+  ],
+  "sree sai puja 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.20:1 (70MM)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Barco"
+    }
+  ],
+  "sree sai raja": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.20:1 (70MM)",
+      "audio": "Dolby Digital",
+      "projection": "Digital 2D"
+    }
+  ],
+  "sri krishna 70mm uppal": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS",
+      "projection": "Digital"
+    }
+  ],
+  "sri krishna theatre shamirpet": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "Unknown",
+      "audio": "DTS",
+      "projection": "Digital"
+    }
+  ],
+  "sri prema 70mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.20:1 (70MM)",
+      "audio": "DTS",
+      "projection": "2K Xenon"
+    }
+  ],
+  "sri sai ram 70mm": [
+    {
+      "auditorium": "Sri Sai Ram 70MM",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Barco 4K Laser"
+    }
+  ],
+  "sri venkateswara, patancheru": [
+    {
+      "auditorium": "Sri Venkateswara",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Xenon"
+    }
+  ],
+  "sudarshan 35mm": [
+    {
+      "auditorium": "Sudarshan 35MM",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco 4K Laser"
+    }
+  ],
+  "sushma theatre": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Digital",
+      "projection": "2K Digital"
+    }
+  ],
+  "talluri theatres": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2D"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "Digital 2D"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Basic",
+      "projection": "Digital 2D"
+    }
+  ],
+  "tivoli cinemas": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 4 (EXTREEME)",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "2K Laser"
+    }
+  ],
+  "uk cineplex: nacharam": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Sound",
+      "projection": "2K Xenon"
+    },
+    {
+      "auditorium": "Screen 2",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 3",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Laser"
+    },
+    {
+      "auditorium": "Screen 4",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "2K Laser"
+    }
+  ],
+  "vls sridevi theatre": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "DTS",
+      "projection": "2K Xenon"
+    }
+  ],
+  "venkata sai": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Basic",
+      "projection": "2K Digital"
+    }
+  ],
+  "vijetha 70mm": [
+    {
+      "auditorium": "Vijetha 70MM",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby Atmos",
+      "projection": "4K Xenon"
+    }
+  ],
+  "viswanath 70 mm": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.20:1 (70MM)",
+      "audio": "Dolby Atmos",
+      "projection": "Barco Laser"
+    }
+  ],
+  "vyjayanthi cinema": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Dolby 7.1",
+      "projection": "4K Laser"
+    }
+  ],
+  "yakut mahal theater": [
+    {
+      "auditorium": "Screen 1",
+      "aspectRatio": "2.39:1 (SCOPE)",
+      "audio": "Basic",
+      "projection": "Digital"
+    }
+  ]
+}

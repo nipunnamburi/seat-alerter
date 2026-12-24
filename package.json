@@ -14,7 +14,10 @@
     "db:seed": "npx tsx prisma/seed.ts",
     "db:seed:bengaluru": "npx tsx prisma/seed-bengaluru.ts",
     "bms:migrate": "npx tsx scripts/migrate-bms.ts",
-    "bms:seed": "npx tsx scripts/seed-bms-theatres.ts"
+    "bms:seed": "npx tsx scripts/seed-bms-theatres.ts",
+    "test:seat-watch": "vitest run --config backend/src/tests/seat-watch/vitest.config.ts",
+    "worker:watch-seats": "tsx --tsconfig tsconfig.json backend/src/scripts/seat-watch/watch-seats.ts",
+    "start:monitor": "node backend/src/scripts/seat-watch/start.mjs"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
@@ -33,7 +36,11 @@
     "react-dom": "^19.0.0",
     "resend": "^6.40.1",
     "tailwind-merge": "^3.0.1",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "seat-watch-zod": "npm:zod@^3.24.2",
+    "linkedom": "^0.18.15",
+    "@react-email/render": "^1.0.5",
+    "playwright": "^1.66.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
@@ -44,6 +51,7 @@
     "prisma": "^6.19.3",
     "tailwindcss": "^4.0.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.9"
   }
 }

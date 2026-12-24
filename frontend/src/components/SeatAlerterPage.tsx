@@ -148,8 +148,8 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
         ? BMS_ANY_THEATRE_OPTION
         : ANY_THEATRE_OPTION;
   const cityLabel = CITIES[city].label;
-  const heroTitle = `Never miss a ${cityLabel} ticket drop.`;
-  const heroSubtitle = `Zero login required. Pick a movie, ${theme.name} theatre, date, and email — we'll ping you the second bookings open.`;
+  const heroTitle = `Your next night at the movies.`;
+  const heroSubtitle = `Pick a film and a theatre in ${cityLabel}. We’ll email you when bookings open on ${theme.name}.`;
 
   const [movies, setMovies] = useState<MovieOption[]>([]);
   const [releasedMovies, setReleasedMovies] = useState<MovieOption[]>([]);
@@ -622,10 +622,7 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
     <div
       className={`relative min-h-screen bg-[#09090b] text-zinc-100 ${theme.selectionClass}`}
     >
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-80 ${theme.ambientGlowClass}`}
-      />
+      <div aria-hidden="true" className="cinema-backdrop" />
 
       <Navbar
         platform={platform}
@@ -635,14 +632,14 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
         onOpenLookupDrawer={() => setIsLookupDrawerOpen(true)}
       />
 
-      <main className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      <main className="page-enter relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         {/* Header */}
-        <div className="mb-7 text-center lg:mb-8 lg:flex lg:items-end lg:justify-between lg:text-left">
-          <div className="mx-auto lg:mx-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-100 sm:text-3xl">
+        <div className="cinema-intro mb-8 flex min-h-64 flex-col justify-end gap-6 pb-3 pt-12 sm:min-h-80 lg:flex-row lg:items-end lg:justify-between lg:pb-6">
+          <div className="max-w-2xl">
+            <h1 className="font-editorial max-w-xl text-5xl leading-[1.05] tracking-tight text-[#faf4e9] sm:text-6xl lg:text-7xl">
               {heroTitle}
             </h1>
-            <p className="mt-2 text-xs text-zinc-400 sm:text-sm lg:whitespace-nowrap">
+            <p className="mt-5 max-w-lg text-sm leading-relaxed text-zinc-300 sm:text-base">
               {heroSubtitle}
             </p>
           </div>

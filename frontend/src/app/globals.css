@@ -13,7 +13,7 @@
   body {
     background-color: #09090b;
     color: #fafafa;
-    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
     overflow-x: hidden;
     touch-action: manipulation;
     -webkit-font-smoothing: antialiased;
@@ -42,4 +42,30 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #3f3f46;
+}
+
+
+.font-editorial {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+}
+.cinema-backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 680px;
+  pointer-events: none;
+  background-image: linear-gradient(180deg, rgba(9,9,11,.2), rgba(9,9,11,.3) 45%, #09090b 100%),
+    linear-gradient(90deg, rgba(9,9,11,.65), transparent 90%),
+    url("/images/cinema-interior.webp");
+  background-size: cover;
+  background-position: center, center, center 55%;
+}
+.page-enter { animation: page-enter 220ms ease-out both; }
+@keyframes page-enter {
+  from { opacity: .5; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+  html { scroll-behavior: auto; }
 }

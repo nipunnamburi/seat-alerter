@@ -189,3 +189,38 @@ Database commands continue to use the root `prisma/` directory.
 The root package manages dependencies and commands for the application. Next.js runs from
 `frontend/` and loads the repository-root `.env`. Backend handlers execute through the
 Next.js API entry points. Vercel uses the repository root and outputs `frontend/.next`.
+
+
+## Seat Watch feature
+
+Seat Watch is integrated at `/seat-watch`, with a link in the main navigation.
+It supports District and BookMyShow movie/date/theatre/showtime discovery, auditorium specifications,
+seat selection and seat alert management. BookMyShow listings and seat maps use independently
+published seats.movie snapshots.
+
+Feature files live in:
+
+- `frontend/src/app/seat-watch/` and `frontend/src/components/seat-watch/`
+- `backend/src/api/seat-watch/` and `backend/src/lib/seat-watch/`
+- `shared/src/seat-watch/` for types, parsing and auditorium specifications
+- `backend/src/scripts/seat-watch/` for the local worker and Render startup
+- `backend/src/tests/seat-watch/` for the existing 20 regression tests
+
+Seat Watch models share the parent's Prisma client and database.
+The additive migration `20261224120000_add_seat_watch` creates its three tables.
+Apply migrations to the intended database before using saved seat alerts.
+No existing database data was copied from the standalone app.
+
+`npm run dev` serves the complete Seat Alerter app including Seat Watch.
+`npm run test:seat-watch` checks the new feature.
+`npm run worker:watch-seats` runs the per-watch worker using root environment variables.
+`npm run start:monitor` starts the production app with optional Seat Watch polling.
+Set `SEAT_WATCH_MONITOR_ENABLED=true` and `CRON_SECRET` for polling.
+
+For Render, build from the repository root using `backend/Dockerfile.seat-watch`.
+Configure the same database as the frontend, email credentials, `CRON_SECRET`,
+`SEAT_WATCH_INGEST_TOKEN` and the public `FRONTEND_URL`.
+The Docker image contains Chromium. Keep it on an always-running service.
+For Vercel, the existing deployment can serve the feature UI and APIs;
+District Chromium capture and continuous polling require the Render service.
+Set `SEAT_WATCH_BACKEND_URL` on Vercel to the Render service URL to forward Seat Watch API calls. Leave it empty on Render and locally.

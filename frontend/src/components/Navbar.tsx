@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Check, ChevronDown, MailSearch, MapPin } from "lucide-react";
 import { CITY_LIST, CITIES, type CityCode } from "@/shared/lib/cities";
 import { PLATFORM_THEMES } from "@/shared/lib/platform-theme";
@@ -108,6 +109,7 @@ function PlatformSwitcher({
   city: CityCode;
 }) {
   const qs = city !== "hyderabad" ? `?city=${encodeURIComponent(city)}` : "";
+  const seatWatchActive = usePathname().startsWith("/seat-watch");
 
   return (
     <nav
@@ -117,7 +119,7 @@ function PlatformSwitcher({
       <Link
         href={`/${qs}`}
         className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
-          activePlatform === "district"
+          !seatWatchActive && activePlatform === "district"
             ? "border border-[#8b5cf6]/50 bg-[#7c3aed]/20 text-[#c4b5fd]"
             : "border border-transparent text-zinc-400 hover:text-zinc-200"
         }`}
@@ -129,7 +131,7 @@ function PlatformSwitcher({
       <Link
         href={`/bookmyshow-theatres${qs}`}
         className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
-          activePlatform === "bookmyshow"
+          !seatWatchActive && activePlatform === "bookmyshow"
             ? "border border-[#f84464]/50 bg-[#f84464]/20 text-[#fda4af]"
             : "border border-transparent text-zinc-400 hover:text-zinc-200"
         }`}
@@ -137,6 +139,11 @@ function PlatformSwitcher({
         <span className="h-1.5 w-1.5 rounded-full bg-[#f84464]" />
         <span>BookMyShow</span>
       </Link>
+      <Link
+        href="/seat-watch"
+        aria-current={seatWatchActive ? "page" : undefined}
+        className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${seatWatchActive ? "border-amber-200/30 bg-amber-200/10 text-amber-100" : "border-transparent text-zinc-400 hover:text-zinc-200"}`}
+      >Seat Watch</Link>
     </nav>
   );
 }
@@ -171,7 +178,7 @@ export function Navbar({
               alt="Seat Alerter logo"
               className="h-8 w-8 rounded-xl object-contain ring-1 ring-white/10"
             />
-            <span className="hidden sm:inline text-[15px] font-semibold tracking-[-0.02em] text-zinc-50 sm:text-base">
+            <span className="font-editorial hidden sm:inline text-[21px] tracking-[-0.02em] text-zinc-50 sm:text-base">
               Seat <span className={theme.accentText}>Alerter</span>
             </span>
           </Link>

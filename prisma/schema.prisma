@@ -241,3 +241,68 @@ model BmsPollRun {
   @@index([startedAt(sort: Desc)])
   @@map("bms_poll_runs")
 }
+
+// Seat Watch feature
+model SeatWatch {
+  id             String         @id @default(cuid())
+  email          String
+  platform       String         // "district" | "bookmyshow"
+  city           String         // "hyderabad" | "bengaluru"
+  sourceUrl      String         @map("source_url")
+  movieTitle     String         @map("movie_title")
+  language       String?
+  venueName      String         @map("venue_name")
+  screen         String?
+  showDate       String         @map("show_date") // YYYY-MM-DD
+  showTimeIst    String         @map("show_time_ist") // e.g., "07:30 PM"
+  targetRows     String[]       @default([]) @map("target_rows")
+  targetSeats    String[]       @default([]) @map("target_seats")
+  seatRange      String?        @map("seat_range")
+  minConsecutive Int            @default(1) @map("min_consecutive")
+  watchHolds     Boolean        @default(true) @map("watch_holds")
+  lastCheckedAt  DateTime?      @map("last_checked_at")
+  lastStatus     String         @default("WATCHING") @map("last_status") // WATCHING | SEAT_MATCHED | ERROR_BLOCKED | EXPIRED | PAUSED
+  lastError      String?        @map("last_error")
+  isActive       Boolean        @default(true) @map("is_active")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  snapshots      SeatSnapshot[]
+  alertLogs      SeatAlertLog[]
+
+  @@index([email])
+  @@index([isActive, lastCheckedAt])
+  @@index([platform, city])
+  @@map("seat_watches")
+}
+
+model SeatSnapshot {
+  id               String    @id @default(cuid())
+  watchId          String    @map("watch_id")
+  seatStates       Json      @map("seat_states") // Record<string, "available" | "booked" | "held" | "blocked">
+  availableHistory Json?     @map("available_history") // Record<string, { lastAvailableAt?: string; unavailableSince?: string; lastState?: string }>
+  totalSeats       Int       @map("total_seats")
+  availableCount   Int       @map("available_count")
+  capturedAt       DateTime  @default(now()) @map("captured_at")
+
+  watch            SeatWatch @relation(fields: [watchId], references: [id], onDelete: Cascade)
+
+  @@index([watchId, capturedAt(sort: Desc)])
+  @@map("seat_snapshots")
+}
+
+model SeatAlertLog {
+  id            String    @id @default(cuid())
+  watchId       String    @map("watch_id")
+  seatIds       String[]  @map("seat_ids")
+  triggerReason String    @map("trigger_reason") // NEWLY_UNBLOCKED_ROW | HOLD_RELEASED | MIXED
+  dedupeKey     String    @map("dedupe_key")
+  sentAt        DateTime  @default(now()) @map("sent_at")
+  cooldownUntil DateTime  @map("cooldown_until")
+
+  watch         SeatWatch @relation(fields: [watchId], references: [id], onDelete: Cascade)
+
+  @@index([watchId, sentAt(sort: Desc)])
+  @@index([dedupeKey])
+  @@map("seat_alert_logs")
+}
