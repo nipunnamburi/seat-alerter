@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { SiteSettingsProvider } from "@/frontend/components/admin/SiteSettingsProvider";
 
 const sans = DM_Sans({
   subsets: ["latin"],
@@ -35,7 +36,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable} ${jetbrainsMono.variable} dark`}>
       <body className="min-h-screen bg-[#09090b] text-zinc-100 antialiased">
-        {children}
+        <SiteSettingsProvider>{children}</SiteSettingsProvider>
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useSiteSettings } from "@/frontend/components/admin/SiteSettingsProvider";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Check, ChevronDown, MailSearch, MapPin } from "lucide-react";
@@ -30,6 +31,7 @@ function CitySwitcher({
   const ref = useRef<HTMLDivElement>(null);
   const theme = PLATFORM_THEMES[platform];
   const current = CITIES[city];
+  const settings = useSiteSettings();
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -48,7 +50,7 @@ function CitySwitcher({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#27272a] bg-[#121215] px-2.5 text-xs font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900 transition-colors cursor-pointer shrink-0"
+        className="cinema-city inline-flex h-9 shrink-0 items-center gap-1.5 px-2 text-xs text-zinc-300 transition-colors"
       >
         <MapPin className={`h-3.5 w-3.5 ${theme.accentText}`} />
         <span>{current.label}</span>
@@ -65,7 +67,7 @@ function CitySwitcher({
           aria-label="Select city"
           className="absolute left-0 z-50 mt-1.5 w-44 rounded-xl border border-[#27272a] bg-[#09090b] p-1 shadow-2xl"
         >
-          {CITY_LIST.map((option) => {
+          {CITY_LIST.filter(option => option.code === "hyderabad" || settings.bengaluru).map((option) => {
             const active = option.code === city;
             return (
               <button
@@ -109,41 +111,24 @@ function PlatformSwitcher({
   city: CityCode;
 }) {
   const qs = city !== "hyderabad" ? `?city=${encodeURIComponent(city)}` : "";
-  const seatWatchActive = usePathname().startsWith("/seat-watch");
+  const pathname = usePathname();
+  const seatWatchActive = pathname.startsWith("/seat-watch");
+  const watchlistActive = pathname.startsWith("/watchlist");
+
+  const settings = useSiteSettings();
+  const links = [
+    { enabled: settings.district, label: "District Hyd", href: "/", active: !seatWatchActive && !watchlistActive && activePlatform === "district" },
+    { enabled: settings.seatWatch, label: "Seat Watch", href: "/seat-watch", active: seatWatchActive },
+    { enabled: settings.ott, label: "OTT Tracker", href: "/watchlist/ott", active: watchlistActive },
+  ];
 
   return (
-    <nav
-      aria-label="Ticketing platform"
-      className="inline-flex items-center gap-1 rounded-xl border border-[#27272a] bg-[#121215] p-1"
-    >
-      <Link
-        href={`/${qs}`}
-        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
-          !seatWatchActive && activePlatform === "district"
-            ? "border border-[#8b5cf6]/50 bg-[#7c3aed]/20 text-[#c4b5fd]"
-            : "border border-transparent text-zinc-400 hover:text-zinc-200"
-        }`}
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-[#8b5cf6]" />
-        <span>District</span>
-      </Link>
-
-      <Link
-        href={`/bookmyshow-theatres${qs}`}
-        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
-          !seatWatchActive && activePlatform === "bookmyshow"
-            ? "border border-[#f84464]/50 bg-[#f84464]/20 text-[#fda4af]"
-            : "border border-transparent text-zinc-400 hover:text-zinc-200"
-        }`}
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-[#f84464]" />
-        <span>BookMyShow</span>
-      </Link>
-      <Link
-        href="/seat-watch"
-        aria-current={seatWatchActive ? "page" : undefined}
-        className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${seatWatchActive ? "border-amber-200/30 bg-amber-200/10 text-amber-100" : "border-transparent text-zinc-400 hover:text-zinc-200"}`}
-      >Seat Watch</Link>
+    <nav aria-label="Explore Seat Alerter" className="cinema-nav">
+      {links.filter(link => link.enabled).map(link => (
+        <Link key={link.label} href={link.href} aria-current={link.active ? "page" : undefined}>
+          {link.label}
+        </Link>
+      ))}
     </nav>
   );
 }
@@ -160,8 +145,8 @@ export function Navbar({
   const qs = city !== "hyderabad" ? `?city=${encodeURIComponent(city)}` : "";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#09090b]/75 backdrop-blur-xl supports-[backdrop-filter]:bg-[#09090b]/60">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+    <header className="cinema-header sticky top-0 z-40">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
         {/* Left: Brand + City Switcher */}
         <div className="flex items-center gap-3">
           <Link
@@ -172,14 +157,8 @@ export function Navbar({
             }
             className="flex items-center gap-2.5 shrink-0"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo.png"
-              alt="Seat Alerter logo"
-              className="h-8 w-8 rounded-xl object-contain ring-1 ring-white/10"
-            />
-            <span className="font-editorial hidden sm:inline text-[21px] tracking-[-0.02em] text-zinc-50 sm:text-base">
-              Seat <span className={theme.accentText}>Alerter</span>
+            <span className="font-editorial whitespace-nowrap text-2xl tracking-tight text-[#f3eadb] sm:text-3xl">
+              Seat Alerter<span className="text-[#b99a66]">.</span>
             </span>
           </Link>
 
@@ -197,21 +176,17 @@ export function Navbar({
           <PlatformSwitcher activePlatform={platform} city={city} />
         </div>
 
-        {/* Right: Manage / Close Alerts Button or custom slot */}
+        {/* Right: Manage alerts Button or custom slot */}
         {onOpenLookupDrawer ? (
           <button
             type="button"
             onClick={onOpenLookupDrawer}
-            className="inline-flex h-10 sm:h-9 items-center gap-2 rounded-lg border border-[#27272a] bg-[#121215] px-3 sm:px-3.5 text-xs font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900 transition-colors cursor-pointer shrink-0"
+            className="cinema-manage inline-flex h-9 shrink-0 items-center gap-2 text-xs transition-colors"
           >
             <MailSearch className={`h-3.5 w-3.5 ${theme.accentText}`} />
             <span className="sm:hidden">Alerts</span>
-            <span className="hidden sm:inline">Manage / Close Alerts</span>
-            <span
-              className={`font-mono-num inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${theme.countBadge}`}
-            >
-              {totalAlertsCount}
-            </span>
+            <span className="hidden sm:inline">Manage alerts</span>
+            {totalAlertsCount > 0 && <span className="text-[#b99a66]">({totalAlertsCount})</span>}
           </button>
         ) : (
           rightSlot ?? (

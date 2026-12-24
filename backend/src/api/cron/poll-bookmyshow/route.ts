@@ -1,3 +1,4 @@
+import { getSiteSettings } from "@/backend/lib/admin/settings";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
@@ -225,8 +226,9 @@ async function handlePoll(request: NextRequest) {
       console.error("[BMS Cron] syncBmsMovies failed:", syncErr);
     }
 
+    const siteSettings = await getSiteSettings();
     const monitoringAlerts = await prisma.bmsAlert.findMany({
-      where: { status: "MONITORING" },
+      where: { status: "MONITORING", ...(siteSettings.bengaluru ? {} : { city: "hyderabad" }) },
       orderBy: { createdAt: "asc" },
     });
 

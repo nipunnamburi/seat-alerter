@@ -69,3 +69,63 @@
   .page-enter { animation: none; }
   html { scroll-behavior: auto; }
 }
+
+/* The same materials and navigation across every cinema workspace. */
+.cinema-app {
+  --cinema-border: #3b342b;
+  --cinema-surface: #171512;
+}
+.cinema-header {
+  border-bottom: 1px solid #b99a6626;
+  background: #100f0deF;
+  backdrop-filter: blur(20px);
+}
+.cinema-nav { display: flex; align-items: center; gap: 26px; }
+.cinema-nav a {
+  padding: 12px 0;
+  border-bottom: 1px solid transparent;
+  color: #aaa398;
+  font-size: 13px;
+  transition: color .2s, border-color .2s;
+}
+.cinema-nav a:hover { color: #f3eadb; }
+.cinema-nav a[aria-current="page"] { color: #e3cfaa; border-color: #b99a66; }
+.cinema-city { border-left: 1px solid #3b342b; margin-left: 8px; padding-left: 16px; }
+.cinema-manage { color: #d2c9ba; }
+.cinema-manage:hover { color: #fff4df; }
+.cinema-header svg { color: #b99a66; }
+.cinema-panel {
+  border: 1px solid var(--cinema-border);
+  border-radius: 8px;
+  background: var(--cinema-surface);
+  box-shadow: 0 12px 30px #00000020;
+}
+#alert-creator { border-top: 2px solid #b99a66; }
+#alert-creator form { gap: 32px; }
+#alert-creator :is(input, button.rounded-xl, div.rounded-xl) { border-radius: 5px; }
+#alert-creator :is(input, button.bg-\[\#09090b\], div.bg-\[\#09090b\]) { background-color: #100f0d; }
+#alert-creator button[type="submit"] { min-height: 48px; border-radius: 4px; letter-spacing: .02em; box-shadow: none; }
+.cinema-watchlist > div:first-child { padding-bottom: 20px; border-bottom: 1px solid #3b342b; margin-bottom: 24px; }
+.cinema-watchlist > div:first-child h2 { font-size: 36px; }
+.cinema-watchlist .cinema-panel > button { padding: 20px; }
+.cinema-watchlist img { border-radius: 3px; }
+.cinema-app :is(button, a, input):focus-visible { outline: 2px solid #d0b17a; outline-offset: 3px; }
+@media (max-width: 639px) {
+  .cinema-nav { gap: 28px; }
+  .cinema-nav a { padding: 10px 0; }
+  .cinema-city { padding-left: 8px; margin-left: 0; }
+  .cinema-watchlist > div:first-child h2 { font-size: 28px; }
+  .cinema-watchlist > div:first-child > div > div { flex-wrap: wrap; }
+}
+@media (min-width: 640px) {
+  .cinema-header > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .cinema-header > div:first-child > :last-child { justify-self: end; }
+}
+
+@media (max-width: 639px) {
+  .cinema-nav { gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .cinema-nav a { font-size: 12px; }
+}

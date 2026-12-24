@@ -48,38 +48,38 @@ export const PLATFORM_THEMES: Record<PlatformId, PlatformTheme> = {
       "Search PVR Nexus, INOX, Cinepolis, 70MM, Atmos...",
     bookingCtaLabel: "Book on District",
     bookingBaseUrl: "https://www.district.in/movies?city=hyderabad",
-    selectionClass: "selection:bg-[#8b5cf6]/30 selection:text-white",
+    selectionClass: "selection:bg-[#b99a66]/30 selection:text-white",
     ambientGlowClass:
       "bg-[radial-gradient(ellipse_60%_35%_at_50%_0%,rgba(124,58,237,0.14),transparent)]",
-    accentText: "text-[#a78bfa]",
-    accentTextSoft: "text-[#c4b5fd]",
-    accentDot: "bg-[#8b5cf6]",
+    accentText: "text-[#d6bb8c]",
+    accentTextSoft: "text-[#e3cfaa]",
+    accentDot: "bg-[#b99a66]",
     badgePill:
-      "border border-[#8b5cf6]/40 bg-[#8b5cf6]/15 text-[#c4b5fd]",
-    countBadge: "bg-[#8b5cf6]/15 text-[#c4b5fd]",
+      "border border-[#b99a66]/40 bg-[#b99a66]/15 text-[#e3cfaa]",
+    countBadge: "bg-[#b99a66]/15 text-[#e3cfaa]",
     primaryButton:
-      "bg-[#7c3aed] text-white shadow-[0_0_24px_rgba(124,58,237,0.35)] hover:bg-[#6d28d9]",
-    primaryButtonSmall: "bg-[#7c3aed] text-white hover:bg-[#6d28d9]",
+      "bg-[#d0b17a] text-[#201b14] hover:bg-[#e1c89d]",
+    primaryButtonSmall: "bg-[#d0b17a] text-[#201b14] hover:bg-[#e1c89d]",
     outlineButton:
-      "border-[#8b5cf6]/35 bg-[#8b5cf6]/10 text-[#c4b5fd] hover:border-[#8b5cf6]/60 hover:bg-[#8b5cf6]/20",
-    softActiveRow: "bg-[#8b5cf6]/15 text-zinc-100",
+      "border-[#b99a66]/35 bg-[#b99a66]/10 text-[#e3cfaa] hover:border-[#b99a66]/60 hover:bg-[#b99a66]/20",
+    softActiveRow: "bg-[#b99a66]/15 text-zinc-100",
     softActiveBorderRow:
-      "border-[#8b5cf6]/60 bg-[#8b5cf6]/15 text-zinc-100",
-    pillActive: "border-[#8b5cf6] bg-[#8b5cf6]/20 text-[#c4b5fd]",
-    checkboxActive: "border-[#8b5cf6] bg-[#7c3aed] text-white",
+      "border-[#b99a66]/60 bg-[#b99a66]/15 text-zinc-100",
+    pillActive: "border-[#b99a66] bg-[#b99a66]/20 text-[#e3cfaa]",
+    checkboxActive: "border-[#b99a66] bg-[#d0b17a] text-[#201b14]",
     dashedAction:
-      "border-[#8b5cf6]/45 bg-[#8b5cf6]/10 text-[#c4b5fd] hover:bg-[#8b5cf6]/20",
-    inputFocus: "focus:border-[#8b5cf6] focus:outline-none",
+      "border-[#b99a66]/45 bg-[#b99a66]/10 text-[#e3cfaa] hover:bg-[#b99a66]/20",
+    inputFocus: "focus:border-[#b99a66] focus:outline-none",
     inputFocusWithRing:
-      "focus:border-[#8b5cf6] focus:outline-none focus:ring-1 focus:ring-[#8b5cf6]/40",
-    iconBox: "border-[#8b5cf6]/35 bg-[#8b5cf6]/15 text-[#a78bfa]",
-    linkAccent: "text-[#a78bfa] hover:text-[#c4b5fd]",
+      "focus:border-[#b99a66] focus:outline-none focus:ring-1 focus:ring-[#b99a66]/40",
+    iconBox: "border-[#b99a66]/35 bg-[#b99a66]/15 text-[#d6bb8c]",
+    linkAccent: "text-[#d6bb8c] hover:text-[#e3cfaa]",
     watchlistVariantHover:
-      "hover:border-[#8b5cf6]/60 hover:bg-[#8b5cf6]/15 hover:text-[#c4b5fd]",
+      "hover:border-[#b99a66]/60 hover:bg-[#b99a66]/15 hover:text-[#e3cfaa]",
     statusPill:
-      "border border-[#8b5cf6]/35 bg-[#8b5cf6]/15 text-[#c4b5fd]",
+      "border border-[#b99a66]/35 bg-[#b99a66]/15 text-[#e3cfaa]",
     heroBadge:
-      "border-[#8b5cf6]/35 bg-[#7c3aed]/15 text-[#c4b5fd]",
+      "border-[#b99a66]/35 bg-[#d0b17a]/15 text-[#e3cfaa]",
   },
   bookmyshow: {
     id: "bookmyshow",
@@ -94,37 +94,37 @@ export const PLATFORM_THEMES: Record<PlatformId, PlatformTheme> = {
       "Search AMB, Prasads, AAA, PVR, Sandhya, Atmos...",
     bookingCtaLabel: "Book on BookMyShow",
     bookingBaseUrl: "https://in.bookmyshow.com/explore/movies-hyderabad",
-    selectionClass: "selection:bg-[#f84464]/30 selection:text-white",
+    selectionClass: "selection:bg-[#b99a66]/30 selection:text-white",
     ambientGlowClass:
       "bg-[radial-gradient(ellipse_60%_35%_at_50%_0%,rgba(248,68,100,0.14),transparent)]",
-    accentText: "text-[#f84464]",
-    accentTextSoft: "text-[#fda4af]",
-    accentDot: "bg-[#f84464]",
+    accentText: "text-[#b99a66]",
+    accentTextSoft: "text-[#e3cfaa]",
+    accentDot: "bg-[#b99a66]",
     badgePill:
-      "border border-[#f84464]/40 bg-[#f84464]/15 text-[#fda4af]",
-    countBadge: "bg-[#f84464]/15 text-[#fda4af]",
+      "border border-[#b99a66]/40 bg-[#b99a66]/15 text-[#e3cfaa]",
+    countBadge: "bg-[#b99a66]/15 text-[#e3cfaa]",
     primaryButton:
-      "bg-[#f84464] text-white shadow-[0_0_24px_rgba(248,68,100,0.35)] hover:bg-[#e02e4f]",
-    primaryButtonSmall: "bg-[#f84464] text-white hover:bg-[#e02e4f]",
+      "bg-[#d0b17a] text-[#201b14] hover:bg-[#e1c89d]",
+    primaryButtonSmall: "bg-[#d0b17a] text-[#201b14] hover:bg-[#e1c89d]",
     outlineButton:
-      "border-[#f84464]/35 bg-[#f84464]/10 text-[#fda4af] hover:border-[#f84464]/60 hover:bg-[#f84464]/20",
-    softActiveRow: "bg-[#f84464]/15 text-zinc-100",
+      "border-[#b99a66]/35 bg-[#b99a66]/10 text-[#e3cfaa] hover:border-[#b99a66]/60 hover:bg-[#b99a66]/20",
+    softActiveRow: "bg-[#b99a66]/15 text-zinc-100",
     softActiveBorderRow:
-      "border-[#f84464]/60 bg-[#f84464]/15 text-zinc-100",
-    pillActive: "border-[#f84464] bg-[#f84464]/20 text-[#fda4af]",
-    checkboxActive: "border-[#f84464] bg-[#f84464] text-white",
+      "border-[#b99a66]/60 bg-[#b99a66]/15 text-zinc-100",
+    pillActive: "border-[#b99a66] bg-[#b99a66]/20 text-[#e3cfaa]",
+    checkboxActive: "border-[#b99a66] bg-[#d0b17a] text-[#201b14]",
     dashedAction:
-      "border-[#f84464]/45 bg-[#f84464]/10 text-[#fda4af] hover:bg-[#f84464]/20",
-    inputFocus: "focus:border-[#f84464] focus:outline-none",
+      "border-[#b99a66]/45 bg-[#b99a66]/10 text-[#e3cfaa] hover:bg-[#b99a66]/20",
+    inputFocus: "focus:border-[#b99a66] focus:outline-none",
     inputFocusWithRing:
-      "focus:border-[#f84464] focus:outline-none focus:ring-1 focus:ring-[#f84464]/40",
-    iconBox: "border-[#f84464]/35 bg-[#f84464]/15 text-[#f84464]",
-    linkAccent: "text-[#f84464] hover:text-[#fda4af]",
+      "focus:border-[#b99a66] focus:outline-none focus:ring-1 focus:ring-[#b99a66]/40",
+    iconBox: "border-[#b99a66]/35 bg-[#b99a66]/15 text-[#b99a66]",
+    linkAccent: "text-[#b99a66] hover:text-[#e3cfaa]",
     watchlistVariantHover:
-      "hover:border-[#f84464]/60 hover:bg-[#f84464]/15 hover:text-[#fda4af]",
+      "hover:border-[#b99a66]/60 hover:bg-[#b99a66]/15 hover:text-[#e3cfaa]",
     statusPill:
-      "border border-[#f84464]/35 bg-[#f84464]/15 text-[#fda4af]",
+      "border border-[#b99a66]/35 bg-[#b99a66]/15 text-[#e3cfaa]",
     heroBadge:
-      "border-[#f84464]/35 bg-[#f84464]/15 text-[#fda4af]",
+      "border-[#b99a66]/35 bg-[#b99a66]/15 text-[#e3cfaa]",
   },
 };

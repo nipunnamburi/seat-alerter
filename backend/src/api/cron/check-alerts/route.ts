@@ -1,3 +1,4 @@
+import { getSiteSettings } from "@/backend/lib/admin/settings";
 import { NextRequest, NextResponse } from "next/server";
 import { Receiver } from "@upstash/qstash";
 import { extractLanguageFromMovieId } from "@/backend/emails/TicketAlertEmail";
@@ -91,8 +92,9 @@ async function handleCronCheck(request: NextRequest) {
       console.error("syncDistrictMovies failed inside cron:", syncErr);
     }
 
+    const siteSettings = await getSiteSettings();
     const monitoringAlerts = await prisma.alert.findMany({
-      where: { status: "MONITORING" },
+      where: { status: "MONITORING", ...(siteSettings.bengaluru ? {} : { city: "hyderabad" }) },
       orderBy: { createdAt: "asc" },
     });
 

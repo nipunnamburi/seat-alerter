@@ -191,3 +191,33 @@
 .auditorium-tooltip dt { color: #a1a1aa; }
 .auditorium-tooltip dd { font-weight: 500; }
 .auditorium-tooltip small { font-size: 10px; color: #a1a1aa; }
+
+.seat-watch-feature .booking-shell {
+  --sw-bg: #100f0d;
+  --sw-card: #171512;
+  --sw-elevated: #211e19;
+  --sw-border: #3b342b;
+  --sw-accent: #b99a66;
+  --sw-button: #d0b17a;
+  --sw-accent-text: #e3cfaa;
+  --sw-accent-soft: #b99a6618;
+  --sw-accent-border: #b99a6666;
+  background: #09090b;
+}
+.seat-watch-feature .booking-main-panel {
+  border-radius: 8px;
+  border-top: 2px solid #b99a66 !important;
+  box-shadow: none;
+}
+.seat-watch-feature :is(.booking-movies, .booking-schedule, .booking-alert-panel) { border-radius: 5px; }
+.seat-watch-feature .booking-panel-heading h3 {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 26px;
+  font-weight: 400;
+}
+.seat-watch-feature .movie-card { border-radius: 4px; }
+.seat-watch-feature .brand-primary { color: #201b14; }
+.seat-watch-feature .booking-step.current .step-marker { color: #201b14; box-shadow: none; }
+.seat-watch-feature .step-marker { border-radius: 4px; }
+.seat-watch-feature .brand-provider { background: transparent; border-color: #3b342b; color: #aaa398; border-radius: 4px; }
+.seat-watch-feature .brand-provider[aria-pressed="true"] { border-color: #b99a66; background: #b99a6618; color: #e3cfaa; }

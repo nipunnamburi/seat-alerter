@@ -174,7 +174,7 @@ export async function processWatchSnapshot(params: {
         platform: watch.platform as Platform,
         clusters: diff.clusters,
         seatLayoutUrl,
-        manageUrl: `${appUrl.replace(/\/+$/, "")}/seat-watch?email=${encodeURIComponent(watch.email)}`,
+        manageUrl: `${appUrl.replace(/\/+$/, "")}/watchlist?email=${encodeURIComponent(watch.email)}`,
         isSimulation,
       });
 

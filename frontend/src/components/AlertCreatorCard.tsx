@@ -823,19 +823,19 @@ export function AlertCreatorCard({
   return (
     <section
       id="alert-creator"
-      className="w-full rounded-2xl border border-[#27272a] bg-[#121215] p-5 shadow-2xl sm:p-6 lg:p-8"
+      className="cinema-panel w-full p-5 sm:p-7 lg:p-9"
     >
       <form
         onSubmit={handleSubmit}
         className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8"
       >
-        {/* LEFT COLUMN: 1. Movie Name (2 dropdowns) + 2. Theatre */}
+        {/* LEFT COLUMN: Choose a film (2 dropdowns) + Your theatre */}
         <div className="space-y-5 lg:col-span-6 lg:border-r lg:border-[#27272a] lg:pr-8">
         {/* Field 1: Two Separate Searchable Movie Dropdowns */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-300">
-              1. Movie Name
+            <span className="font-editorial text-2xl text-[#eee4d4]">
+              Choose a film
             </span>
             <span className="text-[10px] text-zinc-500">
               Pick from either list below
@@ -1092,8 +1092,8 @@ export function AlertCreatorCard({
         {/* Field 2: Theatre Multi-Selector */}
         <div ref={theatreRef} className="relative">
           <div className="mb-1.5 flex items-center justify-between">
-            <label className="text-xs font-medium text-zinc-300">
-              2. Theatre
+            <label className="font-editorial text-2xl text-[#eee4d4]">
+              Your theatre
             </label>
             {!isAnyTheatreSelected && (
               <span
@@ -1290,14 +1290,14 @@ export function AlertCreatorCard({
         </div>
         </div>
 
-        {/* RIGHT COLUMN: 3. Target Date (Inline Calendar) + 4. Email ID + Submit */}
+        {/* RIGHT COLUMN: Pick a date (Inline Calendar) + Your email + Submit */}
         <div className="flex flex-col justify-between space-y-5 lg:col-span-6">
           <div className="space-y-5">
             {/* Field 3: Always-Visible Inline Calendar */}
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-medium text-zinc-300">
-                  3. Target Date
+                <label className="font-editorial text-2xl text-[#eee4d4]">
+                  Pick a date
                 </label>
                 <span className="font-mono-num text-[10px] text-zinc-500">
                   IST • Pick any upcoming date
@@ -1316,9 +1316,9 @@ export function AlertCreatorCard({
             <div>
               <label
                 htmlFor="creator-email"
-                className="mb-1.5 block text-xs font-medium text-zinc-300"
+                className="mb-1.5 block font-editorial text-2xl text-[#eee4d4]"
               >
-                4. Email ID
+                Your email
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />

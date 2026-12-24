@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteSettings } from "@/frontend/components/admin/SiteSettingsProvider";
 import React, { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import {
@@ -125,6 +126,7 @@ interface SeatAlerterPageProps {
 
 export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
   const theme = PLATFORM_THEMES[platform];
+  const siteSettings = useSiteSettings();
   const isBookMyShow = platform === "bookmyshow";
 
   const moviesEndpoint = isBookMyShow ? "/api/bms/movies" : "/api/movies";
@@ -206,7 +208,9 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
           resolved = parseCityCode(stored);
         }
       }
+      if (!siteSettings.bengaluru) resolved = "hyderabad";
       setCity(resolved);
+      if (resolved === "hyderabad") setCityTheatres(isBookMyShow ? BOOKMYSHOW_THEATRES : DISTRICT_THEATRES);
       if (resolved === "bengaluru") {
         setCityTheatres(
           isBookMyShow ? BENGALURU_BMS_THEATRES : BENGALURU_DISTRICT_THEATRES
@@ -217,7 +221,7 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
     } finally {
       setCityHydrated(true);
     }
-  }, [isBookMyShow]);
+  }, [isBookMyShow, siteSettings.bengaluru]);
 
   const handleChangeCity = useCallback(
     (nextCity: CityCode) => {
@@ -620,7 +624,7 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
 
   return (
     <div
-      className={`relative min-h-screen bg-[#09090b] text-zinc-100 ${theme.selectionClass}`}
+      className={`cinema-app relative min-h-screen bg-[#09090b] text-zinc-100 ${theme.selectionClass}`}
     >
       <div aria-hidden="true" className="cinema-backdrop" />
 

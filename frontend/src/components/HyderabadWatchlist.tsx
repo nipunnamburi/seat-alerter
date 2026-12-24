@@ -79,7 +79,7 @@ function WatchlistAccordion({
   const groups = useMemo(() => groupMoviesByBase(movies), [movies]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#27272a] bg-[#121215]">
+    <div className="cinema-panel overflow-hidden">
       <button
         type="button"
         onClick={onToggle}
@@ -88,7 +88,7 @@ function WatchlistAccordion({
       >
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold tracking-tight text-zinc-100">
+            <h3 className="font-editorial text-2xl tracking-tight text-[#eee4d4]">
               {title}
             </h3>
             <span
@@ -297,14 +297,14 @@ export function HyderabadWatchlist({
   const totalCount = releasedMovies.length + upcomingMovies.length;
 
   return (
-    <section className="mt-8 w-full lg:mt-10">
+    <section className="cinema-watchlist mt-12 w-full lg:mt-16">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold tracking-tight text-zinc-100">
-              {cityLabel} Movies &amp; Watchlist
+            <h2 className="font-editorial text-2xl tracking-tight text-[#eee4d4]">
+              Films in {cityLabel}
             </h2>
-            <span className="font-mono-num rounded border border-[#27272a] bg-[#121215] px-1.5 py-0.5 text-[10px] text-zinc-400">
+            <span className="text-[10px] uppercase tracking-widest text-zinc-500">
               {SOURCE_LABELS[dataSource]}
             </span>
           </div>
@@ -347,8 +347,8 @@ export function HyderabadWatchlist({
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
           <WatchlistAccordion
-            title="Released Movies in Theaters"
-            subtitle="Active through their 3rd weekend from release date"
+            title="Now showing"
+            subtitle="Find your next cinema night"
             movies={releasedMovies}
             bucket="released"
             isOpen={releasedOpen}
@@ -357,8 +357,8 @@ export function HyderabadWatchlist({
             onPrefillMovie={onPrefillMovie}
           />
           <WatchlistAccordion
-            title="To Be Released Movies"
-            subtitle="Upcoming releases — set alerts before advance bookings open"
+            title="Coming soon"
+            subtitle="Be ready when bookings open"
             movies={upcomingMovies}
             bucket="upcoming"
             isOpen={upcomingOpen}

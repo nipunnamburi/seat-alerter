@@ -2,7 +2,7 @@
 
 # 🎟️ Seat Alerter
 
-**Zero-login, real-time movie ticket opening & seat availability tracker for Hyderabad cinemas.**
+**Zero-login movie ticket opening alerts, seat availability tracking, and an OTT release watchlist.**
 
 Built with **Next.js 15 (App Router)**, **TypeScript**, **Supabase (PostgreSQL + Prisma)**, **Upstash Redis & QStash**, **Resend**, and **React Email**.
 
@@ -28,6 +28,19 @@ High-demand Telugu and Pan-India theatrical drops in Hyderabad (Prasads PCX, AMB
 2. Select **"Any Theatre"** or multi-select across **42 curated Hyderabad multiplexes & iconic single screens** grouped by locality.
 3. Choose a target date and enter an email address.
 4. Receive **Email #1** immediately upon registration (with a one-click tokenized manage/close link), and **Email #2** the moment District opens showtimes—automatically closing the alert so you never receive spam.
+
+### Explore the app
+
+| Route | Purpose |
+|---|---|
+| `/` | District ticket-opening alerts, with Hyderabad and Bengaluru city selection |
+| `/bookmyshow-theatres` | BookMyShow theatre and ticket-opening tracking |
+| `/seat-watch` | Discover a show, inspect its seat map, and create a seat availability alert |
+| `/watchlist` | Load saved seat alerts by email, run checks, pause/resume, or delete watches |
+| `/watchlist/ott` | Browse OTT releases and save movies in the current browser |
+
+The shared navigation links District, BookMyShow, Seat Watch, and Watchlist / OTT.
+The interface uses a cinema-inspired dark palette, warm gold accents, and editorial headings.
 
 ---
 
@@ -75,12 +88,12 @@ flowchart LR
 | Layer | Technology | Purpose |
 |---|---|---|
 | **Framework** | Next.js 15 (App Router), React 19, TypeScript | Full-stack SSR UI & API Route Handlers |
-| **Styling** | Tailwind CSS v4, `lucide-react`, `Inter` + `JetBrains Mono` | Minimal obsidian dark-mode UI (`#09090b` / `#121215`) |
+| **Styling** | Tailwind CSS v4, `lucide-react`, `Inter` + `JetBrains Mono` | Cinema-inspired dark UI with warm gold accents and editorial headings |
 | **Database & ORM** | Supabase PostgreSQL + Prisma 6 | Persistent `Alert`, `CachedMovie`, and `Theatre` tables (`DATABASE_URL` pooler + `DIRECT_URL` migrations) |
 | **Cache & Locks** | Upstash Redis (`@upstash/redis`) | Ranked movie cache, `SHA-256` showtime hashes, `SETNX` idempotency locks, daily rate counters |
 | **Scheduler** | Upstash QStash (`@upstash/qstash`) | Signed 5-minute cron triggers with `CRON_SECRET` / QStash signature verification |
 | **Email Pipeline** | Gmail SMTP (`nodemailer`) + Resend + `@react-email/components` | Sends dark-themed transactional emails (Confirmation #1 & Tickets Opened #2) to any email |
-| **Validation & Parsing** | Zod + Cheerio | Strict API schema validation & lightweight HTML/SSR JSON extraction |
+| **Validation & Parsing** | Zod + Cheerio + LinkeDOM | API schema validation, District extraction, and Cinebuds OTT release parsing |
 
 ---
 
@@ -95,6 +108,19 @@ flowchart LR
 | `DELETE` | `/api/alerts/[id]` | Closes an alert (`CANCELLED`) after verifying its management token | `manageToken` |
 | `POST` | `/api/alerts/[id]/simulate` | Dev-only endpoint (`403` in production) to test Email #2 & auto-close flow | Dev only |
 | `POST` | `/api/cron/check-alerts` | Syncs catalog (15m throttle), polls District showtimes, batches Email #2, closes matched alerts | `CRON_SECRET` or QStash signature |
+
+### OTT and settings APIs
+
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| `GET` | `/api/ott` | Cinebuds releases with source attribution and fetch timestamp; cached for up to one hour | Public |
+| `GET` | `/api/site-settings` | Current feature and maintenance settings | Public |
+| `POST` | `/api/admin` | Sign in with `{ "username": "...", "password": "..." }` | Configured admin credentials; same-origin request |
+| `GET` | `/api/admin` | Read site settings | Admin session cookie |
+| `PATCH` | `/api/admin` | Replace the complete site settings object | Admin session cookie; same-origin request |
+| `DELETE` | `/api/admin` | Sign out and clear the session | Same-origin request |
+
+These endpoints run through the Next.js app; `SEAT_WATCH_BACKEND_URL` only forwards Seat Watch APIs.
 
 ---
 
@@ -131,7 +157,10 @@ Defined in [`prisma/schema.prisma`](prisma/schema.prisma):
 │   └── src/
 │       ├── data/               # Shared reference data
 │       ├── lib/                # Browser-safe common helpers and tests
-│       └── types/              # Application contracts
+│       ├── types/              # Application contracts
+│       ├── seat-watch/         # Seat Watch contracts, parsing, and auditorium data
+│       ├── ott/                # OTT release and feed contracts
+│       └── admin/              # Site settings validation and defaults
 ├── scripts/                    # Database migration and seed utilities
 ├── package.json
 └── tsconfig.json
@@ -152,7 +181,7 @@ npm install
 ```bash
 cp .env.example .env
 ```
-Fill in `.env` with your **Supabase** (`DATABASE_URL`, `DIRECT_URL`), **Upstash Redis** (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`), **Resend** (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`), `CRON_SECRET`, and optional `TMDB_API_KEY` / `APIFY_TOKEN`.
+Fill in `.env` with your **Supabase** (`DATABASE_URL`, `DIRECT_URL`), **Upstash Redis** (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`), email delivery credentials (Gmail SMTP or Resend), `CRON_SECRET`, and optional `TMDB_API_KEY` / `APIFY_TOKEN`. For the admin settings API, also add `ADMIN_USERNAME` and `ADMIN_PASSWORD` as described below.
 
 ### 3. Push Schema & Seed Theatres
 ```bash
@@ -195,7 +224,8 @@ Next.js API entry points. Vercel uses the repository root and outputs `frontend/
 
 Seat Watch is integrated at `/seat-watch`, with a link in the main navigation.
 It supports District and BookMyShow movie/date/theatre/showtime discovery, auditorium specifications,
-seat selection and seat alert management. BookMyShow listings and seat maps use independently
+seat selection and alert creation. Saved seat alert management lives separately at `/watchlist`.
+BookMyShow listings and seat maps use independently
 published seats.movie snapshots.
 
 Feature files live in:
@@ -204,7 +234,7 @@ Feature files live in:
 - `backend/src/api/seat-watch/` and `backend/src/lib/seat-watch/`
 - `shared/src/seat-watch/` for types, parsing and auditorium specifications
 - `backend/src/scripts/seat-watch/` for the local worker and Render startup
-- `backend/src/tests/seat-watch/` for the existing 20 regression tests
+- `backend/src/tests/seat-watch/` for the regression tests
 
 Seat Watch models share the parent's Prisma client and database.
 The additive migration `20261224120000_add_seat_watch` creates its three tables.
@@ -224,3 +254,91 @@ The Docker image contains Chromium. Keep it on an always-running service.
 For Vercel, the existing deployment can serve the feature UI and APIs;
 District Chromium capture and continuous polling require the Render service.
 Set `SEAT_WATCH_BACKEND_URL` on Vercel to the Render service URL to forward Seat Watch API calls. Leave it empty on Render and locally.
+
+
+## Watchlist and OTT tracker
+
+`/watchlist` loads seat alerts using the email entered in the page, the `email` query
+parameter, or the last email remembered in the browser. It provides live checks,
+simulation, pause/resume, deletion, and capture/worker setup help. Seat notification
+emails now link to `/watchlist?email=...`. Create new seat alerts at `/seat-watch`;
+continuous monitoring still requires the worker described above.
+
+`/watchlist/ott` provides title search, language and platform filters, and four views:
+**Coming soon**, **Streaming now**, **Date to be announced**, and **Saved movies**.
+The backend parses release cards from Cinebuds and returns reported, expected, or
+unannounced dates. Status grouping uses the current date in India. Streaming status
+reflects the published date; the app does not verify playback availability with each
+streaming service. Source links and expected-date labels appear on each card.
+
+The feed uses Next.js server caching with a one-hour revalidation interval. The UI's
+Refresh button requests the feed again and can return the existing cached result.
+No OTT-specific API key or database migration is required. Saved movies use browser
+`localStorage` under `seat-alerter:ott-watchlist`; they do not sync between browsers
+or devices and do not create email alerts.
+
+Feature files live in:
+
+- `frontend/src/app/watchlist/` and `frontend/src/components/ott/`
+- `frontend/src/components/seat-watch/SeatWatchList.tsx`
+- `backend/src/api/ott/` and `backend/src/lib/ott/`
+- `shared/src/ott/` and `backend/src/tests/ott/`
+
+Run the OTT parser regression tests from the repository root:
+
+```bash
+npx vitest run --config backend/src/tests/ott/vitest.config.ts
+```
+
+## Admin settings API
+
+Add these variables to the repository-root `.env` for local use, and to the hosting
+environment serving `/api/admin` in production:
+
+```dotenv
+ADMIN_USERNAME="your-admin-username"
+ADMIN_PASSWORD="replace-with-a-unique-password-at-least-20-characters-long"
+```
+
+Admin sign-in requires configured Upstash Redis and a password of at least 20
+characters. Sessions last eight hours and use an HTTP-only cookie, with the secure
+flag enabled in production. Settings persist in Redis at `site:settings:v1`.
+There is currently no admin page; use the API from a same-origin client.
+
+`PATCH /api/admin` accepts the complete settings object below. All boolean fields
+are required; `maintenanceMessage` must contain 1–240 characters after trimming.
+These are also the defaults when no settings have been saved:
+
+```json
+{
+  "district": true,
+  "bengaluru": false,
+  "bookmyshow": false,
+  "seatWatch": false,
+  "ott": false,
+  "maintenance": false,
+  "maintenanceMessage": "We’re making a few improvements. Please check back soon."
+}
+```
+
+The settings API stores and exposes these values. Feature visibility and maintenance
+mode are not yet wired into the application UI, so saving a flag currently does not
+hide routes or stop their APIs. No Prisma migration is needed for these settings.
+
+
+### Admin controls
+
+Open `/admin` to manage public features and maintenance mode. Configure
+`ADMIN_USERNAME`, a unique `ADMIN_PASSWORD` of at least 20 characters, and the
+existing Upstash Redis variables on each deployment. Generate a password with
+`openssl rand -base64 32` and store it in the deployment environment.
+
+The three public features are District Hyd, Seat Watch, and OTT Tracker, enabled
+by default. Bengaluru and standalone BookMyShow pages remain unavailable. Save changes in the dashboard to
+persist them in Redis. Use the same Redis database across frontend and backend
+deployments so controls agree. Settings updates affect new requests. Existing
+in-flight work can finish. Maintenance returns HTTP 503 on public pages and APIs,
+while `/admin` remains available for recovery. No database migration is required.
+
+Admin sessions expire after eight hours. Login is limited to 30 attempts per
+15-minute window across the deployment. Signing out revokes the session.
