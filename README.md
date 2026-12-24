@@ -114,35 +114,27 @@ Defined in [`prisma/schema.prisma`](prisma/schema.prisma):
 ├── prisma/
 │   ├── schema.prisma               # PostgreSQL models (Alert, Theatre, CachedMovie)
 │   └── seed.ts                     # Seeds 42 verified District Hyderabad theatres
-├── src/
-│   ├── app/
-│   │   ├── api/
-│   │   │   ├── alerts/             # GET/POST alerts, DELETE close, POST dev simulate
-│   │   │   ├── cron/check-alerts/  # QStash/CRON_SECRET showtime polling worker
-│   │   │   └── movies/             # Ranked movie catalog & POST /sync cache flush
-│   │   ├── layout.tsx              # Inter + JetBrains Mono dark-mode root layout
-│   │   └── page.tsx                # Main Seat Alerter dashboard & state orchestration
-│   ├── components/
-│   │   ├── AlertCreatorCard.tsx    # 4-field alert setup + multi-theatre locality selector
-│   │   ├── EmailLookupDrawer.tsx   # Zero-login email lookup & alert deletion drawer
-│   │   ├── EmailPreviewModal.tsx   # Interactive Email #1 & #2 preview modal
-│   │   ├── HyderabadWatchlist.tsx  # Freshness-ranked movie feed with manual sync
-│   │   └── Navbar.tsx              # Top bar with live status & alert drawer trigger
-│   ├── data/
-│   │   ├── district-theatres.ts    # 42 District Hyderabad venues grouped by locality
-│   │   └── mock-data.ts            # Date helpers & theatre exports
-│   ├── emails/
-│   │   ├── AlertConfirmedEmail.tsx # Email #1 React Email template
-│   │   └── TicketsOpenedEmail.tsx  # Email #2 React Email template
-│   ├── lib/
-│   │   ├── fetcher/district-hyderabad.ts  # Mode A catalog + Mode B showtime/Apify fetcher
-│   │   ├── movies/rank-movies.ts   # 4-tier freshness & regional ranking algorithm
-│   │   ├── alert-mapper.ts         # Prisma-to-DTO mapper
-│   │   ├── prisma.ts               # Singleton Prisma client
-│   │   ├── redis.ts                # Upstash Redis helpers, locks & daily quota
-│   │   └── resend.ts               # Resend client & app URL config
-│   └── types/alert.ts              # Shared TypeScript interfaces
-└── .env.example                    # Environment variable template
+├── frontend/
+│   ├── src/
+│   │   ├── app/                # Next.js pages, styles, and API route entry points
+│   │   └── components/         # Interactive UI
+│   ├── public/                 # Static assets
+│   ├── next.config.ts
+│   ├── postcss.config.mjs
+│   └── tsconfig.json
+├── backend/
+│   └── src/
+│       ├── api/                # API handlers and cron workers
+│       ├── lib/                # Database, mail, Redis, and providers
+│       └── emails/             # Transactional email templates
+├── shared/
+│   └── src/
+│       ├── data/               # Shared reference data
+│       ├── lib/                # Browser-safe common helpers and tests
+│       └── types/              # Application contracts
+├── scripts/                    # Database migration and seed utilities
+├── package.json
+└── tsconfig.json
 ```
 
 ---
@@ -182,3 +174,18 @@ Open [http://localhost:3000](http://localhost:3000), create an alert, and test t
 2. Add all environment variables from `.env` in **Vercel → Project Settings → Environment Variables**, setting `NEXT_APP_URL` to your deployed `https://your-app.vercel.app` URL.
 3. Add `QSTASH_CURRENT_SIGNING_KEY` and `QSTASH_NEXT_SIGNING_KEY` from **Upstash Console → QStash**.
 4. Create a QStash schedule targeting `POST https://your-app.vercel.app/api/cron/check-alerts` with cron `*/5 * * * *`.
+
+
+Frontend components import browser-safe helpers and contracts from `shared/src`.
+API route files in `frontend/src/app/api` export handlers from `backend/src/api` and
+declare Next.js route configuration locally. Keep database clients, credentials,
+mail delivery, and provider fetching in `backend/src`.
+
+Run the application from the repository root with `npm run dev`.
+Use `npm run typecheck` to check the project and
+`node --import tsx --test shared/src/lib/*.test.ts` to run the movie tests.
+Database commands continue to use the root `prisma/` directory.
+
+The root package manages dependencies and commands for the application. Next.js runs from
+`frontend/` and loads the repository-root `.env`. Backend handlers execute through the
+Next.js API entry points. Vercel uses the repository root and outputs `frontend/.next`.

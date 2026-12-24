@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import {
   BENGALURU_BMS_THEATRES,
   BENGALURU_DISTRICT_THEATRES,
-} from "../src/data/bengaluru-theatres";
+} from "../shared/src/data/bengaluru-theatres";
 
 const prisma = new PrismaClient();
 

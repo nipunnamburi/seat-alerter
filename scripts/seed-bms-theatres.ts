@@ -7,7 +7,7 @@ import {
   toBmsNormalizedName,
   toBmsVenueCode,
   type BmsSeedVenueInput,
-} from "../src/lib/providers/bookmyshow/theatre-mapper";
+} from "../shared/src/lib/providers/bookmyshow/theatre-mapper";
 
 const prisma = new PrismaClient();
 

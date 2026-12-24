@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { DISTRICT_THEATRES } from "../src/data/district-theatres";
+import { DISTRICT_THEATRES } from "../shared/src/data/district-theatres";
 
 const prisma = new PrismaClient();
 
