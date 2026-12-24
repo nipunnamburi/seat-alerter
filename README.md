@@ -248,7 +248,7 @@ No existing database data was copied from the standalone app.
 Set `SEAT_WATCH_MONITOR_ENABLED=true` and `CRON_SECRET` for polling.
 
 For Render, build from the repository root using `backend/Dockerfile.seat-watch`.
-Configure the same database as the frontend, email credentials, `CRON_SECRET`,
+Configure the same database and Upstash Redis as Vercel, email credentials, `CRON_SECRET`,
 `SEAT_WATCH_INGEST_TOKEN` and the public `FRONTEND_URL`.
 The Docker image contains Chromium. Keep it on an always-running service.
 For Vercel, the existing deployment can serve the feature UI and APIs;
