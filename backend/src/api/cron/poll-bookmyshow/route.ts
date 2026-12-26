@@ -228,7 +228,7 @@ async function handlePoll(request: NextRequest) {
 
     const siteSettings = await getSiteSettings();
     const monitoringAlerts = await prisma.bmsAlert.findMany({
-      where: { status: "MONITORING", ...(siteSettings.bengaluru ? {} : { city: "hyderabad" }) },
+      where: { status: "MONITORING", city: { in: (["hyderabad", "bengaluru"] as const).filter(city => siteSettings.cities[city].bookmyshow) } },
       orderBy: { createdAt: "asc" },
     });
 

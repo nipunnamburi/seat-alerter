@@ -20,18 +20,21 @@ export async function middleware(request: NextRequest) {
   try {
     const settings = await getSiteSettings();
     if (settings.maintenance) return unavailable(request, settings.maintenanceMessage, 503);
-    if ((!settings.bookmyshow && (path.startsWith("/bookmyshow") || path.startsWith("/api/bms") || path === "/api/cron/poll-bookmyshow")) ||
-        (!settings.seatWatch && (path.startsWith("/seat-watch") || path.startsWith("/api/seat-watch") || path === "/api/cron/poll-seat-watch" || path === "/watchlist")) ||
+    const isBms = path.startsWith("/bookmyshow") || path.startsWith("/api/bms");
+    const isDistrict = path === "/" || /^\/api\/(alerts|movies|theatres)(\/|$)/.test(path);
+    const cronProvider = path === "/api/cron/check-alerts" ? "district" :
+      path === "/api/cron/poll-bookmyshow" ? "bookmyshow" : null;
+    if ((!settings.seatWatch && (path.startsWith("/seat-watch") || path.startsWith("/api/seat-watch") || path === "/api/cron/poll-seat-watch" || path === "/watchlist")) ||
         (!settings.ott && (path.startsWith("/watchlist/ott") || path.startsWith("/api/ott"))) ||
-        (!settings.district && (path === "/" || /^\/api\/(alerts|movies|theatres)(\/|$)/.test(path) || path === "/api/cron/check-alerts")))
+        (cronProvider && !Object.values(settings.cities).some(city => city[cronProvider])))
       return unavailable(request, "This feature is currently unavailable.", 404);
     let city = request.nextUrl.searchParams.get("city");
     if (request.method === "POST" && /^\/api\/(alerts|bms\/alerts)$/.test(path)) {
       const body = await request.clone().json().catch(() => null);
       city = body?.city ?? city;
     }
-    if (!settings.bengaluru && parseCityCode(city) === "bengaluru")
-      return unavailable(request, "Bengaluru is currently unavailable. Please use Hyderabad.", 404);
+    if ((isDistrict || isBms) && !settings.cities[parseCityCode(city)][isBms ? "bookmyshow" : "district"])
+      return unavailable(request, "This platform is currently unavailable in the selected city.", 404);
     return NextResponse.next();
   } catch {
     return unavailable(request, "We’re temporarily unable to load the site. Please try again shortly.", 503);

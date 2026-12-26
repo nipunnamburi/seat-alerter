@@ -208,7 +208,9 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
           resolved = parseCityCode(stored);
         }
       }
-      if (!siteSettings.bengaluru) resolved = "hyderabad";
+      if (!siteSettings.cities[resolved][platform]) {
+        resolved = siteSettings.cities.hyderabad[platform] ? "hyderabad" : "bengaluru";
+      }
       setCity(resolved);
       if (resolved === "hyderabad") setCityTheatres(isBookMyShow ? BOOKMYSHOW_THEATRES : DISTRICT_THEATRES);
       if (resolved === "bengaluru") {
@@ -221,7 +223,7 @@ export function SeatAlerterPage({ platform }: SeatAlerterPageProps) {
     } finally {
       setCityHydrated(true);
     }
-  }, [isBookMyShow, siteSettings.bengaluru]);
+  }, [isBookMyShow, platform, siteSettings.cities]);
 
   const handleChangeCity = useCallback(
     (nextCity: CityCode) => {

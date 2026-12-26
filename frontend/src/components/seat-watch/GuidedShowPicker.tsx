@@ -1,5 +1,6 @@
 "use client";
 
+import { readSeatWatchResponse } from "@/shared/seat-watch/api-response";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CalendarDays, Check, ChevronRight, Film, Loader2, MapPin, Search, Ticket } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -30,7 +31,7 @@ export function GuidedShowPicker({ platform, selectedShow, onSelect, onClear }: 
   useEffect(() => {
     const controller = new AbortController();
     fetch(`/api/seat-watch/discover?platform=${platform}`, { signal: controller.signal, cache: "no-store" })
-      .then(async res => { const data = await res.json(); if (!res.ok) throw new Error(data.error || "Could not load movies."); return data; })
+      .then(async res => { const data = await readSeatWatchResponse(res); if (!res.ok) throw new Error(data.error || "Could not load movies."); return data; })
       .then(data => setMovies(data.movies || []))
       .catch(err => { if (!controller.signal.aborted) setError(err.message || "Could not load movies."); })
       .finally(() => { if (!controller.signal.aborted) setLoadingMovies(false); });
@@ -47,7 +48,7 @@ export function GuidedShowPicker({ platform, selectedShow, onSelect, onClear }: 
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url: movie.url }), signal: controller.signal,
     })
-      .then(async res => { const data = await res.json(); if (!res.ok || data.error) throw new Error(data.error || "Could not load showtimes."); return data; })
+      .then(async res => { const data = await readSeatWatchResponse(res); if (!res.ok || data.error) throw new Error(data.error || "Could not load showtimes."); return data; })
       .then(data => {
         if (currentRequest !== requestId.current) return;
         const next: DistrictShowOption[] = data.shows || [];
@@ -90,7 +91,7 @@ export function GuidedShowPicker({ platform, selectedShow, onSelect, onClear }: 
     setLoadingShows(true);
     try {
       const res = await fetch('/api/seat-watch/discover', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:movie.url,date:day})});
-      const data = await res.json();
+      const data = await readSeatWatchResponse(res);
       if (currentRequest !== requestId.current) return;
       if (!res.ok) throw new Error(data.error || 'Could not load showtimes.');
       setShows(data.shows || []);

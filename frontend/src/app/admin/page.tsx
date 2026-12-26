@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { defaultSettings, type SiteSettings } from "@/shared/admin/settings";
 
 const features = [
-  ["district", "District Hyd", "Movie booking alerts in Hyderabad."],
   ["seatWatch", "Seat Watch", "Seat availability tools and saved seat watches."],
   ["ott", "OTT Tracker", "Streaming releases and OTT discovery."],
 ] as const;
@@ -58,6 +57,19 @@ export default function AdminPage() {
     <div className="my-10 flex items-center justify-between gap-4"><h1 className="font-editorial text-5xl">{authenticated ? "Site controls" : "Admin sign in"}</h1>{authenticated && <button disabled={busy} onClick={logout} className="text-sm underline">Sign out</button>}</div>
     {loading ? <p role="status">Loading…</p> : authenticated ? <form onSubmit={save} className="space-y-8">
       <fieldset className="space-y-5 rounded-lg border border-[#3b342b] p-6"><legend className="px-2 font-editorial text-2xl">Public features</legend>
+        {(["hyderabad", "bengaluru"] as const).map(city => (
+          <fieldset key={city} className="space-y-4 border-b border-[#3b342b] pb-5">
+            <legend className="mb-3 font-editorial text-2xl">{city === "hyderabad" ? "Hyderabad" : "Bangalore"}</legend>
+            {(["district", "bookmyshow"] as const).map(provider => (
+              <label key={provider} className="flex cursor-pointer justify-between gap-6 pl-4">
+                {provider === "district" ? "District" : "BookMyShow"}
+                <input type="checkbox" aria-label={`${city === "hyderabad" ? "Hyderabad" : "Bangalore"} ${provider === "district" ? "District" : "BookMyShow"}`} checked={settings.cities[city][provider]}
+                  onChange={event => setSettings({ ...settings, cities: { ...settings.cities, [city]: { ...settings.cities[city], [provider]: event.target.checked } } })}
+                  className="h-5 w-5 accent-[#d0b17a]" />
+              </label>
+            ))}
+          </fieldset>
+        ))}
         {features.map(([key, label, description]) => <label key={key} className="flex cursor-pointer items-start justify-between gap-6"><span><span className="block">{label}</span><span className="mt-1 block text-xs text-zinc-400">{description}</span></span><input type="checkbox" checked={settings[key]} onChange={event => setSettings({ ...settings, [key]: event.target.checked })} className="mt-1 h-5 w-5 accent-[#d0b17a]" /></label>)}
       </fieldset>
       <fieldset className="space-y-4 rounded-lg border border-[#3b342b] p-6"><legend className="px-2 font-editorial text-2xl">Lockdown mode</legend>

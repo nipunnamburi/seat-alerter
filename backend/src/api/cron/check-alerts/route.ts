@@ -94,7 +94,7 @@ async function handleCronCheck(request: NextRequest) {
 
     const siteSettings = await getSiteSettings();
     const monitoringAlerts = await prisma.alert.findMany({
-      where: { status: "MONITORING", ...(siteSettings.bengaluru ? {} : { city: "hyderabad" }) },
+      where: { status: "MONITORING", city: { in: (["hyderabad", "bengaluru"] as const).filter(city => siteSettings.cities[city].district) } },
       orderBy: { createdAt: "asc" },
     });
 

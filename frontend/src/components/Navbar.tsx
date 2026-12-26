@@ -67,7 +67,7 @@ function CitySwitcher({
           aria-label="Select city"
           className="absolute left-0 z-50 mt-1.5 w-44 rounded-xl border border-[#27272a] bg-[#09090b] p-1 shadow-2xl"
         >
-          {CITY_LIST.filter(option => option.code === "hyderabad" || settings.bengaluru).map((option) => {
+          {CITY_LIST.filter(option => settings.cities[option.code][platform]).map((option) => {
             const active = option.code === city;
             return (
               <button
@@ -116,8 +116,12 @@ function PlatformSwitcher({
   const watchlistActive = pathname.startsWith("/watchlist");
 
   const settings = useSiteSettings();
+  const districtCity = settings.cities[city].district ? city : settings.cities.hyderabad.district ? "hyderabad" : "bengaluru";
+  const bmsCity = settings.cities[city].bookmyshow ? city : settings.cities.hyderabad.bookmyshow ? "hyderabad" : "bengaluru";
+  const cityQuery = (value: CityCode) => value === "hyderabad" ? "" : "?city=bengaluru";
   const links = [
-    { enabled: settings.district, label: "District Hyd", href: "/", active: !seatWatchActive && !watchlistActive && activePlatform === "district" },
+    { enabled: Object.values(settings.cities).some(value => value.district), label: districtCity === "hyderabad" ? "District Hyd" : "District Bangalore", href: `/${cityQuery(districtCity)}`, active: !seatWatchActive && !watchlistActive && activePlatform === "district" },
+    { enabled: Object.values(settings.cities).some(value => value.bookmyshow), label: "BookMyShow", href: `/bookmyshow-theatres${cityQuery(bmsCity)}`, active: !seatWatchActive && !watchlistActive && activePlatform === "bookmyshow" },
     { enabled: settings.seatWatch, label: "Seat Watch", href: "/seat-watch", active: seatWatchActive },
     { enabled: settings.ott, label: "OTT Tracker", href: "/watchlist/ott", active: watchlistActive },
   ];
