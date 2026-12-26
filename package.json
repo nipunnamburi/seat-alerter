@@ -17,7 +17,8 @@
     "bms:seed": "npx tsx scripts/seed-bms-theatres.ts",
     "test:seat-watch": "vitest run --config backend/src/tests/seat-watch/vitest.config.ts",
     "worker:watch-seats": "tsx --tsconfig tsconfig.json backend/src/scripts/seat-watch/watch-seats.ts",
-    "start:monitor": "node backend/src/scripts/seat-watch/start.mjs"
+    "start:monitor": "node backend/src/scripts/seat-watch/start.mjs",
+    "build:seat-watch": "next build backend/seat-watch-app"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"

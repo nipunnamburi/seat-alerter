@@ -5,12 +5,19 @@ COPY package.json package-lock.json ./
 COPY prisma prisma
 RUN npm ci
 RUN npx playwright install --with-deps chromium
-COPY frontend frontend
-COPY backend backend
-COPY shared shared
-COPY scripts scripts
+# Only Seat Watch routes and their server/shared dependencies enter this image.
+COPY backend/seat-watch-app backend/seat-watch-app
+COPY backend/src/api/seat-watch backend/src/api/seat-watch
+COPY backend/src/api/cron/poll-seat-watch backend/src/api/cron/poll-seat-watch
+COPY backend/src/lib/seat-watch backend/src/lib/seat-watch
+COPY backend/src/lib/admin/settings.ts backend/src/lib/admin/settings.ts
+COPY backend/src/lib/prisma.ts backend/src/lib/prisma.ts
+COPY backend/src/emails/SeatOpenedEmail.tsx backend/src/emails/SeatOpenedEmail.tsx
+COPY backend/src/scripts/seat-watch/start.mjs backend/src/scripts/seat-watch/start.mjs
+COPY shared/src/seat-watch shared/src/seat-watch
+COPY shared/src/admin shared/src/admin
 COPY tsconfig.json ./
-RUN npm run build
+RUN npm run build:seat-watch
 ENV NODE_ENV=production
 ENV PLAYWRIGHT_USE_BUNDLED=true
 ENV SEAT_WATCH_BROWSER_ENABLED=true

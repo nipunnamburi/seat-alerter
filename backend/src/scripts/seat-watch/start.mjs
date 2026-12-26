@@ -6,7 +6,7 @@ const port = process.env.PORT || "4000";
 const secret = process.env.CRON_SECRET;
 const monitoring = process.env.SEAT_WATCH_MONITOR_ENABLED === "true";
 if (monitoring && !secret) throw new Error("Set CRON_SECRET before enabling the monitoring loop.");
-const server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start", "frontend", "-H", "0.0.0.0", "-p", port], {
+const server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start", "backend/seat-watch-app", "-H", "0.0.0.0", "-p", port], {
   stdio: "inherit", env: process.env,
 });
 let active = false;

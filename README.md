@@ -244,7 +244,9 @@ No existing database data was copied from the standalone app.
 `npm run dev` serves the complete Seat Alerter app including Seat Watch.
 `npm run test:seat-watch` checks the new feature.
 `npm run worker:watch-seats` runs the per-watch worker using root environment variables.
-`npm run start:monitor` starts the production app with optional Seat Watch polling.
+`npm run build:seat-watch` builds the dedicated API-only Render service.
+`npm run start:monitor` starts that service with optional Seat Watch polling.
+The normal `npm run build` / `npm start` commands continue to serve the Vercel app.
 Set `SEAT_WATCH_MONITOR_ENABLED=true` and `CRON_SECRET` for polling.
 
 For Render, build from the repository root using `backend/Dockerfile.seat-watch`.
@@ -353,7 +355,8 @@ features, or unavailable Redis do not block it. This is a process liveness check
 it does not check database connectivity, provider availability, or worker progress.
 
 The Render image (`backend/Dockerfile.seat-watch`) runs `npm run start:monitor`,
-which starts the full Next.js app from `frontend/`, bound to `0.0.0.0` on Render's
+which starts the API-only Next.js service from `backend/seat-watch-app/`,
+bound to `0.0.0.0` on Render's
 `PORT` (locally defaulting to 4000). Therefore the route is directly available at
 `https://YOUR-SERVICE.onrender.com/health`; no extra server or port is required.
 Only `/api/seat-watch` routes are forwarded by the Vercel rewrite configuration.
@@ -372,3 +375,45 @@ execution history. No external scheduler is created by this repository change.
 External requests can reduce idle spin-down on Render's free tier, but do not
 remove monthly usage limits or guarantee continuous worker operation. See
 [Render free-service limits](https://render.com/docs/free).
+
+
+## Vercel frontend and dedicated Render Seat Watch backend
+
+The Render Docker image copies only the Seat Watch API entry points, their server
+and shared dependencies, Prisma schema/client, notification email template, and
+monitor startup script. It does not copy `frontend/` or build the website. Next.js
+is retained as the API runtime so the existing request/response handlers can be
+shared with local development without a separate HTTP adapter.
+
+Render serves only these application endpoints:
+
+- `/health` — public process liveness, independent of settings and storage
+- `/api/seat-watch` and its capture, discover, theatres, inspect-url, ingest,
+  watch update/delete, check, and simulate subroutes
+- `/api/cron/poll-seat-watch` — authenticated polling, also used by the internal loop
+
+Website pages, `/admin`, OTT, regular movie/alert APIs, and other cron endpoints
+are absent on Render and return 404. Seat Watch requests and the polling endpoint
+still honor shared Redis maintenance and Seat Watch settings. Admin controls stay
+on Vercel; Render needs the same Redis configuration but no admin credentials.
+
+Keep the existing Render service, repository-root Docker context, and Dockerfile
+path `backend/Dockerfile.seat-watch`. Its image command remains
+`npm run start:monitor`; build now runs `npm run build:seat-watch`. No database
+migration or service URL change is required for this separation. Set
+`FRONTEND_URL` and `SEAT_WATCH_APP_URL` to the public Vercel/custom-domain URL for
+notification links. On Vercel, keep `SEAT_WATCH_BACKEND_URL` set to
+`https://seat-alerter.onrender.com`. Browser requests keep the Vercel domain;
+Vercel proxies Seat Watch APIs internally. Public pages and all other APIs remain
+on Vercel. The Render poll loop calls its own cron endpoint directly.
+
+To test the backend locally after building:
+
+```bash
+SEAT_WATCH_MONITOR_ENABLED=false PORT=4000 npm run start:monitor
+curl -i http://localhost:4000/health
+```
+
+Deploying the changed image is required before the existing Render service stops
+serving the old full application. No deployment or production setting change is
+performed by these source changes.
